@@ -9,9 +9,9 @@ A study of where my Claude Code tokens went over one month, and the small Python
 
 **Claude Code's usage is counted in tokens, and it re-sends the whole conversation on every step.** So the longer a session grows, the more each step costs.
 
-I read one month of my own logs (39,275 API calls) to see where my usage went. Long sessions, not the choice of model, drove most of it. One built-in setting caps a session at 200,000 tokens: past that, Claude summarises the chat so far and carries on from the summary. Replaying my month with that cap cuts its cost at list prices by an estimated 35%.
+I read one month of my own logs (39,275 API calls) to see where my usage went. Long sessions, not the choice of model, drove most of it. One built-in setting caps a session at 200,000 tokens: past that, Claude summarizes the chat so far and carries on from the summary. Replaying my month with that cap cuts its cost at list prices by an estimated 35%.
 
-![Illustration: without a cap the conversation re-read on each step keeps growing past 400k tokens; with a 200k cap Claude summarises and the bars drop back](figures/why_long_sessions_cost_more.svg)
+![Illustration: without a cap the conversation re-read on each step keeps growing past 400k tokens; with a 200k cap Claude summarizes and the bars drop back](figures/why_long_sessions_cost_more.svg)
 
 Numbers are marked measured (read from the logs), computed (tokens times list prices, not a bill) or estimated (rests on a stated assumption). The scripts run on your own logs with Python 3.9 or newer, no installs, and nothing is uploaded ([Run it on your own logs](#run-it-on-your-own-logs)).
 
