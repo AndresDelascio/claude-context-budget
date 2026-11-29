@@ -58,7 +58,7 @@ I am on a subscription, so US$5,179 is not what I paid. It is what the same toke
 
 `simulate.py` replays the same calls under different habits. The idea, drawn as a picture (an illustration, not data):
 
-![Illustration: without a cap the conversation re-read on each step keeps growing past 400k tokens; with a 200k cap Claude summarises and the bars drop back](figures/why_long_sessions_cost_more.svg)
+![Illustration: without a cap the conversation re-read on each step keeps growing past 400k tokens; with a 200k cap Claude summarizes and the bars drop back](figures/why_long_sessions_cost_more.svg)
 
 | Habit | Cost | Saved |
 |---|---|---|

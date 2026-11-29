@@ -37,7 +37,7 @@ HERE = Path(__file__).parent
 MODEL = "claude-sonnet-5-5"   # pinned for every arm
 ARMS = "ABCD"
 LONG_ARMS = "EF"              # the 35-prompt task: E without a context cap, F with one
-CAP_TOKENS = 200_000          # arm F: Claude Code summarises the conversation before it reaches this size
+CAP_TOKENS = 200_000          # arm F: Claude Code summarizes the conversation before it reaches this size
 HANDOFF_AFTER = len(PROMPTS) // 2  # arm D: write the handoff after this many prompts, then start fresh
 TURN_TIMEOUT_S = 1200         # give up on one prompt after 20 minutes
 PYTEST = "pytest==8.3.4"      # click 8.1.7 turns warnings into errors, and newer pytest warns
@@ -81,7 +81,7 @@ def ask(prompt, cwd, env, session=None, cap=None):
     home_md = Path.home() / ".claude"
     settings = {"claudeMdExcludes": [f"{home_md.as_posix()}/**"]}  # keep the user's own CLAUDE.md out
     if cap:
-        settings["autoCompactWindow"] = cap  # Claude Code summarises the conversation when it nears this many tokens
+        settings["autoCompactWindow"] = cap  # Claude Code summarizes the conversation when it nears this many tokens
     cmd = [shutil.which("claude"), "-p", "--model", MODEL, "--output-format", "json",
            "--setting-sources", "project", "--settings", json.dumps(settings),
            "--permission-mode", "acceptEdits", "--allowedTools", TOOLS, "--disallowedTools", "Agent,Task"]
@@ -128,7 +128,7 @@ def session_calls(session):
     for path in (Path.home() / ".claude" / "projects").glob(f"*/{session}.jsonl"):
         for line in path.read_text(encoding="utf-8").splitlines():
             d = json.loads(line)
-            compactions += d.get("subtype") == "compact_boundary"  # the record Claude Code writes when it summarises
+            compactions += d.get("subtype") == "compact_boundary"  # the record Claude Code writes when it summarizes
             if d.get("type") == "assistant" and "usage" in d.get("message", {}):
                 calls[d["message"]["id"]] = d["message"]["usage"]
                 # a `graphify ...` command or a read of graphify-out/ both have "graphify" in the tool input
@@ -197,7 +197,7 @@ def report(results, setup_usd=None):
     if setup_usd is not None:
         print(f"\nWriting the project file took one extra session: US${setup_usd:.2f} (COMPUTED), not included above.")
     print("Tokens MEASURED per API call (session transcripts); US$ COMPUTED at list prices; CLI US$ is the CLI's own "
-          "figure; it also counts the summarising calls of a compaction, which the transcripts do not log. Tests: the repo's own suite. Checks: experiment_task.py. "
+          "figure; it also counts the summarizing calls of a compaction, which the transcripts do not log. Tests: the repo's own suite. Checks: experiment_task.py. "
           "Map uses: tool calls that ran graphify or read its output.")
 
 
