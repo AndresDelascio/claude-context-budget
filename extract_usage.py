@@ -1,7 +1,7 @@
 """Extract one row per API call from Claude Code's local transcripts.
 
-Reads ~/.claude/projects/**/*.jsonl (read-only) and writes three files into data/:
-usage.csv (one row per API call), prompts.json (first prompt of each session) and
+Reads ~/.claude/projects/**/*.jsonl (or $CLAUDE_CONFIG_DIR/projects if that is set),
+read-only, and writes three files into data/: usage.csv (one row per API call), prompts.json (first prompt of each session) and
 turns.json (every typed prompt, cut to 200 characters). data/ is git-ignored because
 it holds your own prompt text. All token counts are MEASURED (copied from the `usage`
 field the API returned).
@@ -10,9 +10,12 @@ Run:  python extract_usage.py
 """
 import csv
 import json
+import os
 from pathlib import Path
 
-LOG_ROOT = Path.home() / ".claude" / "projects"
+# Claude Code keeps its logs in CLAUDE_CONFIG_DIR when that variable is set, else in ~/.claude
+CLAUDE_DIR = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
+LOG_ROOT = CLAUDE_DIR / "projects"
 OUT_DIR = Path(__file__).parent / "data"
 
 

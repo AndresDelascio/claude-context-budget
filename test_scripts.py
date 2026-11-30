@@ -245,6 +245,21 @@ def test_extract_null_content():
         assert (row["in"], row["out"], row["tools"]) == ("5", "7", "")
 
 
+def test_claude_config_dir():
+    # Logs are read from $CLAUDE_CONFIG_DIR/projects when it is set, else from ~/.claude/projects.
+    import os
+    import subprocess
+    import sys
+    cfg = str(Path(tempfile.gettempdir(), "cfg"))
+    for value, want in ((cfg, Path(cfg, "projects")), (None, Path.home() / ".claude" / "projects")):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+        if value:
+            env["CLAUDE_CONFIG_DIR"] = value
+        got = subprocess.run([sys.executable, "-c", "import extract_usage; print(extract_usage.LOG_ROOT)"], env=env,
+                             cwd=Path(__file__).parent, capture_output=True, text=True, check=True).stdout.strip()
+        assert Path(got) == want, (value, got)
+
+
 def test_extract_order_is_fixed():
     # The same call in two session files (a resume) belongs to the first file by name, whatever order the OS lists them in.
     rec = {"type": "assistant", "timestamp": "t", "message": {"id": "m1", "model": OPUS, "usage": {"input_tokens": 5}}}

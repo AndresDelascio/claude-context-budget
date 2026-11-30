@@ -106,7 +106,7 @@ Click the image for the PDF.
 You need Python 3.9 or newer. No packages to install. Everything stays on your machine.
 
 1. Download this folder and open a terminal in it.
-2. Extract your usage. This only reads your logs in `~/.claude/projects`:
+2. Extract your usage. This only reads your logs in `~/.claude/projects`. If you set `CLAUDE_CONFIG_DIR` for Claude Code, the scripts read `$CLAUDE_CONFIG_DIR/projects` instead:
    ```
    python extract_usage.py
    ```

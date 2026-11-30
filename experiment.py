@@ -30,7 +30,7 @@ from pathlib import Path
 from statistics import median
 
 from experiment_task import LONG_PROMPTS, PROMPTS, REPO_TAG, REPO_URL
-from extract_usage import cache_writes
+from extract_usage import CLAUDE_DIR, LOG_ROOT, cache_writes
 from prices import cost_parts
 
 HERE = Path(__file__).parent
@@ -79,7 +79,7 @@ def venv_bin(venv):
 
 def ask(prompt, cwd, env, session=None, cap=None):
     """Send one prompt to a headless Claude Code session in `cwd`. Returns the CLI's result record."""
-    home_md = Path.home() / ".claude"
+    home_md = CLAUDE_DIR
     settings = {"claudeMdExcludes": [f"{home_md.as_posix()}/**"]}  # keep the user's own CLAUDE.md out
     if cap:
         settings["autoCompactWindow"] = cap  # Claude Code summarizes the conversation when it nears this many tokens
@@ -126,7 +126,7 @@ def session_calls(session):
     The CLI's JSON answer only itemises the last call of a prompt, so the transcript is the source.
     """
     calls, map_uses, compactions = {}, 0, 0  # message id -> usage; a message is logged once per content block, the last copy is complete
-    for path in (Path.home() / ".claude" / "projects").glob(f"*/{session}.jsonl"):
+    for path in LOG_ROOT.glob(f"*/{session}.jsonl"):
         for line in path.read_text(encoding="utf-8").splitlines():
             d = json.loads(line)
             compactions += d.get("subtype") == "compact_boundary"  # the record Claude Code writes when it summarizes
