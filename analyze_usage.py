@@ -43,7 +43,7 @@ def load(data=DATA):
     rows = list(csv.DictReader((data / "usage.csv").open(encoding="utf-8")))
     if data.resolve() == SAMPLE.resolve():
         print("SYNTHETIC: made-up sample data, not real usage. MEASURED below means read from these made-up logs.\n")
-    priced =[r for r in rows if r["model"] in PRICES]
+    priced = [r for r in rows if r["model"] in PRICES]
     unknown = Counter(r["model"] for r in rows if r["model"] not in PRICES)
     if unknown:  # say so instead of failing or guessing a price
         print(f"Left out of every US$ figure: {len(rows) - len(priced)} of {len(rows)} calls on models not in prices.py")
