@@ -21,7 +21,7 @@ def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
     seen_tools = set()  # tool call ids; a resumed session copies old messages into a new file
     prompts = {}  # session id -> first thing the user typed
     turns = []    # every prompt the user typed
-    for path in log_root.rglob("*.jsonl"):
+    for path in sorted(log_root.rglob("*.jsonl")):  # sorted: the OS lists files in any order, and a resumed call keeps its first file
         rel = path.relative_to(log_root)
         project = rel.parts[0]
         is_subagent_file = "subagents" in rel.parts

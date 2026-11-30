@@ -238,6 +238,24 @@ def test_extract_null_content():
         assert (row["in"], row["out"], row["tools"]) == ("5", "7", "")
 
 
+def test_extract_order_is_fixed():
+    # The same call in two session files (a resume) belongs to the first file by name, whatever order the OS lists them in.
+    rec = {"type": "assistant", "timestamp": "t", "message": {"id": "m1", "model": OPUS, "usage": {"input_tokens": 5}}}
+    real = Path.rglob
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "logs", "proj").mkdir(parents=True)
+        for s in ("a", "b"):
+            Path(tmp, "logs", "proj", f"{s}.jsonl").write_text(json.dumps(rec) + "\n", encoding="utf-8")
+        Path.rglob = lambda self, pattern: reversed(list(real(self, pattern)))  # an OS that lists b before a
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                extract_usage.main(Path(tmp, "logs"), Path(tmp, "out"))
+        finally:
+            Path.rglob = real
+        (row,) = csv.DictReader(Path(tmp, "out", "usage.csv").open(encoding="utf-8"))
+        assert row["session"] == "a"
+
+
 def test_sample_data():
     """Both reports run end to end on the made-up data in sample/, chosen with --data."""
     import sys
