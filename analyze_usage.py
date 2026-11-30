@@ -18,6 +18,7 @@ from statistics import median
 from prices import PRICES, cost_parts
 
 DATA = Path(__file__).parent / "data"
+SAMPLE = Path(__file__).parent / "sample"  # made-up data; reports on it are labelled SYNTHETIC
 PARTS = ("in", "out", "write", "read")
 MIN_CALLS = 100  # --split skips a model with fewer calls than this in either period: too few to compare
 MIN_PROMPTS = 20  # same for the per-prompt table, in typed prompts
@@ -40,7 +41,9 @@ def load(data=DATA):
     if not (data / "usage.csv").exists():
         raise SystemExit(f"{data / 'usage.csv'} not found. Run python extract_usage.py first.")
     rows = list(csv.DictReader((data / "usage.csv").open(encoding="utf-8")))
-    priced = [r for r in rows if r["model"] in PRICES]
+    if data.resolve() == SAMPLE.resolve():
+        print("SYNTHETIC: made-up sample data, not real usage. MEASURED below means read from these made-up logs.\n")
+    priced =[r for r in rows if r["model"] in PRICES]
     unknown = Counter(r["model"] for r in rows if r["model"] not in PRICES)
     if unknown:  # say so instead of failing or guessing a price
         print(f"Left out of every US$ figure: {len(rows) - len(priced)} of {len(rows)} calls on models not in prices.py")

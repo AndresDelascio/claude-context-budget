@@ -281,6 +281,14 @@ def test_sample_data():
         assert expect in out.getvalue(), (main.__module__, extra)
 
 
+def test_sample_is_labelled_synthetic():
+    from analyze_usage import SAMPLE
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        load(SAMPLE)
+    assert said.getvalue().startswith("SYNTHETIC")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

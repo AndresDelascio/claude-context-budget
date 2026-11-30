@@ -138,9 +138,11 @@ python audit_startup.py path/to/session.jsonl  # audit one chosen session
 No logs yet? Try the reports on the made-up data in **sample/**:
 
 ```
-python analyze_usage.py --data sample
-python simulate.py --data sample
+python analyze_usage.py --data sample   # synthetic data, not my real logs
+python simulate.py --data sample        # synthetic data, not my real logs
 ```
+
+These runs print SYNTHETIC on the first line. Their numbers (1,794 calls, US$147.88) come from made-up data, not from the 39,275 real calls above.
 
 To install `/delegate` for all your projects, copy one folder (PowerShell):
 
