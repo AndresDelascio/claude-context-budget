@@ -40,7 +40,7 @@ def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
                         continue
                     cc = u.get("cache_creation") or {}
                     tools = []
-                    for b in m.get("content", []):
+                    for b in m.get("content") or []:  # content can be null
                         if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("id") not in seen_tools:
                             seen_tools.add(b.get("id"))
                             tools.append(b["name"])

@@ -225,6 +225,19 @@ def test_extract():
             assert "No API calls" in str(e)
 
 
+def test_extract_null_content():
+    # A reply logged with "content": null still counts its tokens.
+    rec = {"type": "assistant", "timestamp": "t", "message": {"id": "m1", "model": OPUS, "content": None,
+                                                              "usage": {"input_tokens": 5, "output_tokens": 7}}}
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "logs", "proj").mkdir(parents=True)
+        Path(tmp, "logs", "proj", "s1.jsonl").write_text(json.dumps(rec) + "\n", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            extract_usage.main(Path(tmp, "logs"), Path(tmp, "out"))
+        (row,) = csv.DictReader(Path(tmp, "out", "usage.csv").open(encoding="utf-8"))
+        assert (row["in"], row["out"], row["tools"]) == ("5", "7", "")
+
+
 def test_sample_data():
     """Both reports run end to end on the made-up data in sample/, chosen with --data."""
     import sys
