@@ -1,8 +1,9 @@
 """Extract one row per API call from Claude Code's local transcripts.
 
 Reads ~/.claude/projects/**/*.jsonl (or $CLAUDE_CONFIG_DIR/projects if that is set),
-read-only, and writes three files into data/: usage.csv (one row per API call), prompts.json (first prompt of each session) and
-turns.json (every typed prompt, cut to 200 characters). data/ is git-ignored because
+read-only, and writes three files into data/: usage.csv (one row per API call),
+prompts.json (first prompt of each session) and turns.json (every typed prompt, cut to
+200 characters). data/ is git-ignored because
 it holds your own prompt text. All token counts are MEASURED (copied from the `usage`
 field the API returned).
 

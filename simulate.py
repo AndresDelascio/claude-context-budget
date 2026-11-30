@@ -94,8 +94,8 @@ def simulate(rows, cap=None, sub_model=None, trim=0, starts=None):
             if sim > cap and fresh < cap:
                 # A checkpoint is not free: one call reads the old context and writes a summary, then
                 # the fresh session writes the non-cached part of its starting prompt to the cache.
-                # ponytail: those written tokens are also charged as a read below, so savings are
-                # slightly understated; model the first fresh call exactly if that ever matters.
+                # Known simplification: those written tokens are also charged as a read below, so
+                # the savings are slightly understated. Model the first fresh call exactly if that matters.
                 total += sum(cost_parts(r["model"], 0, 0, fresh_write, sim_prev, SUMMARY_OUT_TOKENS, r["fast"]))
                 checkpoints += 1
                 sim = fresh
