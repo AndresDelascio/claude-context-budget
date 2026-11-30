@@ -176,6 +176,21 @@ def test_load_leaves_out_unpriced_models():
             assert "extract_usage.py" in str(e)
 
 
+def test_load_stops_when_no_model_is_priced():
+    # Every call is on a model prices.py does not list: stop with the id and its call count, not a ZeroDivisionError later.
+    with tempfile.TemporaryDirectory() as tmp:
+        cols = "ts,project,session,subagent,agent_file,model,in,out,cache_write_5m,cache_write_1h,cache_read,tools,fast"
+        new = "claude-sonnet-5-5-20261001"
+        Path(tmp, "usage.csv").write_text(f"{cols}\n" + f"t1,p,s,0,,{new},10,500,0,0,0,,0\n" * 2, encoding="utf-8")
+        said = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(said):
+                load(Path(tmp))
+            raise AssertionError("no priced calls should stop with a message")
+        except SystemExit as e:
+            assert "prices.py" in str(e) and f"{new}: 2 calls" in said.getvalue()
+
+
 def test_extract():
     def line(**d):
         return json.dumps(d, separators=(",", ":")) + "\n"  # Claude Code writes compact JSON
