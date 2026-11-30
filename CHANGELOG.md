@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30
+- The reports list each model id that prices.py does not price, with its number of calls, and leave those calls out of every US$ figure. If no call can be priced, they stop with a clear message instead of a ZeroDivisionError.
+- Runs on **sample/** print SYNTHETIC first, so the made-up numbers are not mistaken for my real logs.
+- The scripts read logs from `CLAUDE_CONFIG_DIR` when it is set.
+- Fixed: the extractor stopped on a reply with null content, and its output depended on the order the OS listed files in.
+- Fixed: experiment.py priced cache writes at $0 when the log had no 5-min/1-h breakdown.
+- CI also tests on Python 3.13 and runs both reports on **sample/**.
+
 ## 2026-11-23
 - README: a new **In short** section at the top explains the study in three sentences and one picture.
 - Added five charts in **figures/**: the saving per test, what fills a new session, the same month on each model, every run of the controlled tests, and an illustration of why long sessions cost more. They also appear in STUDY.md and GUIDE.md next to their tables.
