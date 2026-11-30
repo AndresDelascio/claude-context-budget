@@ -151,6 +151,13 @@ def test_experiment_summarize():
     assert (s["calls"], s["prompt_tokens"], s["max_prompt"], s["output_tokens"], s["errors"]) == (2, 200_020, 100_010, 1_000, 1)
 
 
+def test_experiment_cache_write_without_breakdown():
+    # 1M cache-write tokens and no cache_creation breakdown: priced at the 5-min rate, US$2.50/M on Sonnet 5.5, not $0.
+    from experiment import summarize
+    c = {"input_tokens": 0, "cache_creation_input_tokens": 1_000_000, "cache_read_input_tokens": 0, "output_tokens": 0}
+    assert isclose(summarize([c])["usd"], 2.50)
+
+
 def test_date_range_uses_true_session_starts():
     # A date range that begins mid-session: its first call is a 252k prompt, not a fresh start.
     tail = MAIN[100:]

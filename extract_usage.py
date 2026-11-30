@@ -16,6 +16,12 @@ LOG_ROOT = Path.home() / ".claude" / "projects"
 OUT_DIR = Path(__file__).parent / "data"
 
 
+def cache_writes(u):
+    """(5-min, 1-h) cache-write tokens of one `usage` record. Without a cache_creation breakdown, all count as 5-min."""
+    w1h = (u.get("cache_creation") or {}).get("ephemeral_1h_input_tokens") or 0
+    return (u.get("cache_creation_input_tokens") or 0) - w1h, w1h
+
+
 def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
     calls = {}    # message id -> row; one API call is logged once per content block, so dedupe
     seen_tools = set()  # tool call ids; a resumed session copies old messages into a new file
@@ -38,7 +44,6 @@ def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
                     u = m.get("usage")
                     if not u or not m.get("id") or m.get("model") == "<synthetic>":
                         continue
-                    cc = u.get("cache_creation") or {}
                     tools = []
                     for b in m.get("content") or []:  # content can be null
                         if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("id") not in seen_tools:
@@ -52,12 +57,11 @@ def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
                         "cache_write_5m": 0, "cache_write_1h": 0, "cache_read": 0, "tools": "",
                         "fast": int(u.get("speed") == "fast"),  # fast mode is billed at 2x
                     })
-                    w = u.get("cache_creation_input_tokens") or 0
-                    w1h = cc.get("ephemeral_1h_input_tokens") or 0
+                    w5m, w1h = cache_writes(u)
                     row["in"] = max(row["in"], u.get("input_tokens") or 0)
                     row["out"] = max(row["out"], u.get("output_tokens") or 0)  # last block has the final count
                     row["cache_write_1h"] = max(row["cache_write_1h"], w1h)
-                    row["cache_write_5m"] = max(row["cache_write_5m"], w - w1h)
+                    row["cache_write_5m"] = max(row["cache_write_5m"], w5m)
                     row["cache_read"] = max(row["cache_read"], u.get("cache_read_input_tokens") or 0)
                     if tools:
                         row["tools"] = "|".join(filter(None, [row["tools"], *tools]))

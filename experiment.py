@@ -30,6 +30,7 @@ from pathlib import Path
 from statistics import median
 
 from experiment_task import LONG_PROMPTS, PROMPTS, REPO_TAG, REPO_URL
+from extract_usage import cache_writes
 from prices import cost_parts
 
 HERE = Path(__file__).parent
@@ -140,9 +141,7 @@ def summarize(calls, turns=()):
     """Totals for one run. calls: usage of each API call (session_calls); turns: the CLI's answer to each prompt."""
     usd = 0.0
     for c in calls:
-        cc = c.get("cache_creation") or {}
-        usd += sum(cost_parts(MODEL, c["input_tokens"], cc.get("ephemeral_5m_input_tokens", 0),
-                              cc.get("ephemeral_1h_input_tokens", 0), c["cache_read_input_tokens"], c["output_tokens"]))
+        usd += sum(cost_parts(MODEL, c["input_tokens"], *cache_writes(c), c["cache_read_input_tokens"], c["output_tokens"]))
     prompt = [c["input_tokens"] + c["cache_creation_input_tokens"] + c["cache_read_input_tokens"] for c in calls]
     return {"usd": usd, "calls": len(calls), "prompt_tokens": sum(prompt), "output_tokens": sum(c["output_tokens"] for c in calls),
             "max_prompt": max(prompt, default=0),  # largest context reached, tokens
