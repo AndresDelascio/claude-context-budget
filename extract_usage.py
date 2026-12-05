@@ -1,8 +1,9 @@
 """Extract one row per API call from Claude Code's local transcripts.
 
-Reads ~/.claude/projects/**/*.jsonl (read-only) and writes three files into data/:
-usage.csv (one row per API call), prompts.json (first prompt of each session) and
-turns.json (every typed prompt, cut to 200 characters). data/ is git-ignored because
+Reads ~/.claude/projects/**/*.jsonl (or $CLAUDE_CONFIG_DIR/projects if that is set),
+read-only, and writes three files into data/: usage.csv (one row per API call),
+prompts.json (first prompt of each session) and turns.json (every typed prompt, cut to
+200 characters). data/ is git-ignored because
 it holds your own prompt text. All token counts are MEASURED (copied from the `usage`
 field the API returned).
 
@@ -10,10 +11,19 @@ Run:  python extract_usage.py
 """
 import csv
 import json
+import os
 from pathlib import Path
 
-LOG_ROOT = Path.home() / ".claude" / "projects"
+# Claude Code keeps its logs in CLAUDE_CONFIG_DIR when that variable is set, else in ~/.claude
+CLAUDE_DIR = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
+LOG_ROOT = CLAUDE_DIR / "projects"
 OUT_DIR = Path(__file__).parent / "data"
+
+
+def cache_writes(u):
+    """(5-min, 1-h) cache-write tokens of one `usage` record. Without a cache_creation breakdown, all count as 5-min."""
+    w1h = (u.get("cache_creation") or {}).get("ephemeral_1h_input_tokens") or 0
+    return (u.get("cache_creation_input_tokens") or 0) - w1h, w1h
 
 
 def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
@@ -21,7 +31,7 @@ def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
     seen_tools = set()  # tool call ids; a resumed session copies old messages into a new file
     prompts = {}  # session id -> first thing the user typed
     turns = []    # every prompt the user typed
-    for path in log_root.rglob("*.jsonl"):
+    for path in sorted(log_root.rglob("*.jsonl")):  # sorted: the OS lists files in any order, and a resumed call keeps its first file
         rel = path.relative_to(log_root)
         project = rel.parts[0]
         is_subagent_file = "subagents" in rel.parts
@@ -38,9 +48,8 @@ def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
                     u = m.get("usage")
                     if not u or not m.get("id") or m.get("model") == "<synthetic>":
                         continue
-                    cc = u.get("cache_creation") or {}
                     tools = []
-                    for b in m.get("content", []):
+                    for b in m.get("content") or []:  # content can be null
                         if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("id") not in seen_tools:
                             seen_tools.add(b.get("id"))
                             tools.append(b["name"])
@@ -52,12 +61,11 @@ def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
                         "cache_write_5m": 0, "cache_write_1h": 0, "cache_read": 0, "tools": "",
                         "fast": int(u.get("speed") == "fast"),  # fast mode is billed at 2x
                     })
-                    w = u.get("cache_creation_input_tokens") or 0
-                    w1h = cc.get("ephemeral_1h_input_tokens") or 0
+                    w5m, w1h = cache_writes(u)
                     row["in"] = max(row["in"], u.get("input_tokens") or 0)
                     row["out"] = max(row["out"], u.get("output_tokens") or 0)  # last block has the final count
                     row["cache_write_1h"] = max(row["cache_write_1h"], w1h)
-                    row["cache_write_5m"] = max(row["cache_write_5m"], w - w1h)
+                    row["cache_write_5m"] = max(row["cache_write_5m"], w5m)
                     row["cache_read"] = max(row["cache_read"], u.get("cache_read_input_tokens") or 0)
                     if tools:
                         row["tools"] = "|".join(filter(None, [row["tools"], *tools]))

@@ -11,13 +11,14 @@ import argparse
 import bisect
 import csv
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
 from prices import PRICES, cost_parts
 
 DATA = Path(__file__).parent / "data"
+SAMPLE = Path(__file__).parent / "sample"  # made-up data; reports on it are labelled SYNTHETIC
 PARTS = ("in", "out", "write", "read")
 MIN_CALLS = 100  # --split skips a model with fewer calls than this in either period: too few to compare
 MIN_PROMPTS = 20  # same for the per-prompt table, in typed prompts
@@ -40,10 +41,17 @@ def load(data=DATA):
     if not (data / "usage.csv").exists():
         raise SystemExit(f"{data / 'usage.csv'} not found. Run python extract_usage.py first.")
     rows = list(csv.DictReader((data / "usage.csv").open(encoding="utf-8")))
+    if data.resolve() == SAMPLE.resolve():
+        print("SYNTHETIC: made-up sample data, not real usage. MEASURED below means read from these made-up logs.\n")
     priced = [r for r in rows if r["model"] in PRICES]
-    if len(priced) < len(rows):  # say so instead of failing or guessing a price
-        print(f"Left out {len(rows) - len(priced)} of {len(rows)} calls on models not in prices.py: "
-              + ", ".join(sorted({r["model"] for r in rows} - set(PRICES))) + "\n")
+    unknown = Counter(r["model"] for r in rows if r["model"] not in PRICES)
+    if unknown:  # say so instead of failing or guessing a price
+        print(f"Left out of every US$ figure: {len(rows) - len(priced)} of {len(rows)} calls on models not in prices.py")
+        for model, n in sorted(unknown.items()):
+            print(f"  {model or '(no model id)'}: {n} calls")
+        print()
+    if not priced:
+        raise SystemExit("No calls left to price. Add the models above to prices.py with their list prices.")
     for r in priced:
         for k in ("in", "out", "cache_write_5m", "cache_write_1h", "cache_read", "subagent", "fast"):
             r[k] = int(r[k])

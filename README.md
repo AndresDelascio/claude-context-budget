@@ -106,7 +106,7 @@ Click the image for the PDF.
 You need Python 3.9 or newer. No packages to install. Everything stays on your machine.
 
 1. Download this folder and open a terminal in it.
-2. Extract your usage. This only reads your logs in `~/.claude/projects`:
+2. Extract your usage. This only reads your logs in `~/.claude/projects`. If you set `CLAUDE_CONFIG_DIR` for Claude Code, the scripts read `$CLAUDE_CONFIG_DIR/projects` instead:
    ```
    python extract_usage.py
    ```
@@ -138,9 +138,11 @@ python audit_startup.py path/to/session.jsonl  # audit one chosen session
 No logs yet? Try the reports on the made-up data in **sample/**:
 
 ```
-python analyze_usage.py --data sample
-python simulate.py --data sample
+python analyze_usage.py --data sample   # synthetic data, not my real logs
+python simulate.py --data sample        # synthetic data, not my real logs
 ```
+
+These runs print SYNTHETIC on the first line. Their numbers (1,794 calls, US$147.88) come from made-up data, not from the 39,275 real calls above.
 
 To install `/delegate` for all your projects, copy one folder (PowerShell):
 
@@ -164,7 +166,7 @@ python test_scripts.py
 
 It runs the extractor, the price function, the simulator, the report helpers, the startup audit and the experiment's cost summary on hand-made inputs with known answers, runs both reports on **sample/**, and prints `ok`.
 
-GitHub runs the same check on Ubuntu 24.04 and Windows with Python 3.9 on every pull request (**.github/workflows/test.yml**). The badge at the top shows the last result on `main`.
+GitHub runs the same check, plus both reports on **sample/**, on Ubuntu 24.04 and Windows with Python 3.9 and 3.13 on every pull request (**.github/workflows/test.yml**). The badge at the top shows the last result on `main`.
 
 ## Limits
 

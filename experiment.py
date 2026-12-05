@@ -30,6 +30,7 @@ from pathlib import Path
 from statistics import median
 
 from experiment_task import LONG_PROMPTS, PROMPTS, REPO_TAG, REPO_URL
+from extract_usage import CLAUDE_DIR, LOG_ROOT, cache_writes
 from prices import cost_parts
 
 HERE = Path(__file__).parent
@@ -78,7 +79,7 @@ def venv_bin(venv):
 
 def ask(prompt, cwd, env, session=None, cap=None):
     """Send one prompt to a headless Claude Code session in `cwd`. Returns the CLI's result record."""
-    home_md = Path.home() / ".claude"
+    home_md = CLAUDE_DIR
     settings = {"claudeMdExcludes": [f"{home_md.as_posix()}/**"]}  # keep the user's own CLAUDE.md out
     if cap:
         settings["autoCompactWindow"] = cap  # Claude Code summarizes the conversation when it nears this many tokens
@@ -125,7 +126,7 @@ def session_calls(session):
     The CLI's JSON answer only itemises the last call of a prompt, so the transcript is the source.
     """
     calls, map_uses, compactions = {}, 0, 0  # message id -> usage; a message is logged once per content block, the last copy is complete
-    for path in (Path.home() / ".claude" / "projects").glob(f"*/{session}.jsonl"):
+    for path in LOG_ROOT.glob(f"*/{session}.jsonl"):
         for line in path.read_text(encoding="utf-8").splitlines():
             d = json.loads(line)
             compactions += d.get("subtype") == "compact_boundary"  # the record Claude Code writes when it summarizes
@@ -140,9 +141,7 @@ def summarize(calls, turns=()):
     """Totals for one run. calls: usage of each API call (session_calls); turns: the CLI's answer to each prompt."""
     usd = 0.0
     for c in calls:
-        cc = c.get("cache_creation") or {}
-        usd += sum(cost_parts(MODEL, c["input_tokens"], cc.get("ephemeral_5m_input_tokens", 0),
-                              cc.get("ephemeral_1h_input_tokens", 0), c["cache_read_input_tokens"], c["output_tokens"]))
+        usd += sum(cost_parts(MODEL, c["input_tokens"], *cache_writes(c), c["cache_read_input_tokens"], c["output_tokens"]))
     prompt = [c["input_tokens"] + c["cache_creation_input_tokens"] + c["cache_read_input_tokens"] for c in calls]
     return {"usd": usd, "calls": len(calls), "prompt_tokens": sum(prompt), "output_tokens": sum(c["output_tokens"] for c in calls),
             "max_prompt": max(prompt, default=0),  # largest context reached, tokens

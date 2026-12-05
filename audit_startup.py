@@ -13,7 +13,8 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-LOGS = Path.home() / ".claude" / "projects"
+from extract_usage import LOG_ROOT as LOGS
+
 TOP = 6  # rows printed per group; the rest are summed into one "more" row
 MCP = re.compile(r"mcp__(.+?)__")  # tools from an MCP server are named mcp__<server>__<tool>
 

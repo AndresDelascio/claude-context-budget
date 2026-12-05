@@ -11,10 +11,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-latest]  # 24.04: newest Ubuntu with a Python 3.9 build
+        python: ["3.9", "3.13"]  # oldest version the README promises, and the newest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.9"  # oldest version the README promises
+          python-version: ${{ matrix.python }}
       - run: python test_scripts.py  # stdlib only, nothing to install
+      # one step per report: PowerShell on Windows would not stop on a failed first line
+      - run: python analyze_usage.py --data sample
+      - run: python simulate.py --data sample

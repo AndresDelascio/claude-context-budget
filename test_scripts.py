@@ -151,6 +151,13 @@ def test_experiment_summarize():
     assert (s["calls"], s["prompt_tokens"], s["max_prompt"], s["output_tokens"], s["errors"]) == (2, 200_020, 100_010, 1_000, 1)
 
 
+def test_experiment_cache_write_without_breakdown():
+    # 1M cache-write tokens and no cache_creation breakdown: priced at the 5-min rate, US$2.50/M on Sonnet 5.5, not $0.
+    from experiment import summarize
+    c = {"input_tokens": 0, "cache_creation_input_tokens": 1_000_000, "cache_read_input_tokens": 0, "output_tokens": 0}
+    assert isclose(summarize([c])["usd"], 2.50)
+
+
 def test_date_range_uses_true_session_starts():
     # A date range that begins mid-session: its first call is a 252k prompt, not a fresh start.
     tail = MAIN[100:]
@@ -174,6 +181,21 @@ def test_load_leaves_out_unpriced_models():
             raise AssertionError("a missing usage.csv should stop with a message")
         except SystemExit as e:
             assert "extract_usage.py" in str(e)
+
+
+def test_load_stops_when_no_model_is_priced():
+    # Every call is on a model prices.py does not list: stop with the id and its call count, not a ZeroDivisionError later.
+    with tempfile.TemporaryDirectory() as tmp:
+        cols = "ts,project,session,subagent,agent_file,model,in,out,cache_write_5m,cache_write_1h,cache_read,tools,fast"
+        new = "claude-sonnet-5-5-20261001"
+        Path(tmp, "usage.csv").write_text(f"{cols}\n" + f"t1,p,s,0,,{new},10,500,0,0,0,,0\n" * 2, encoding="utf-8")
+        said = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(said):
+                load(Path(tmp))
+            raise AssertionError("no priced calls should stop with a message")
+        except SystemExit as e:
+            assert "prices.py" in str(e) and f"{new}: 2 calls" in said.getvalue()
 
 
 def test_extract():
@@ -210,6 +232,52 @@ def test_extract():
             assert "No API calls" in str(e)
 
 
+def test_extract_null_content():
+    # A reply logged with "content": null still counts its tokens.
+    rec = {"type": "assistant", "timestamp": "t", "message": {"id": "m1", "model": OPUS, "content": None,
+                                                              "usage": {"input_tokens": 5, "output_tokens": 7}}}
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "logs", "proj").mkdir(parents=True)
+        Path(tmp, "logs", "proj", "s1.jsonl").write_text(json.dumps(rec) + "\n", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            extract_usage.main(Path(tmp, "logs"), Path(tmp, "out"))
+        (row,) = csv.DictReader(Path(tmp, "out", "usage.csv").open(encoding="utf-8"))
+        assert (row["in"], row["out"], row["tools"]) == ("5", "7", "")
+
+
+def test_claude_config_dir():
+    # Logs are read from $CLAUDE_CONFIG_DIR/projects when it is set, else from ~/.claude/projects.
+    import os
+    import subprocess
+    import sys
+    cfg = str(Path(tempfile.gettempdir(), "cfg"))
+    for value, want in ((cfg, Path(cfg, "projects")), (None, Path.home() / ".claude" / "projects")):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+        if value:
+            env["CLAUDE_CONFIG_DIR"] = value
+        got = subprocess.run([sys.executable, "-c", "import extract_usage; print(extract_usage.LOG_ROOT)"], env=env,
+                             cwd=Path(__file__).parent, capture_output=True, text=True, check=True).stdout.strip()
+        assert Path(got) == want, (value, got)
+
+
+def test_extract_order_is_fixed():
+    # The same call in two session files (a resume) belongs to the first file by name, whatever order the OS lists them in.
+    rec = {"type": "assistant", "timestamp": "t", "message": {"id": "m1", "model": OPUS, "usage": {"input_tokens": 5}}}
+    real = Path.rglob
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "logs", "proj").mkdir(parents=True)
+        for s in ("a", "b"):
+            Path(tmp, "logs", "proj", f"{s}.jsonl").write_text(json.dumps(rec) + "\n", encoding="utf-8")
+        Path.rglob = lambda self, pattern: reversed(list(real(self, pattern)))  # an OS that lists b before a
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                extract_usage.main(Path(tmp, "logs"), Path(tmp, "out"))
+        finally:
+            Path.rglob = real
+        (row,) = csv.DictReader(Path(tmp, "out", "usage.csv").open(encoding="utf-8"))
+        assert row["session"] == "a"
+
+
 def test_sample_data():
     """Both reports run end to end on the made-up data in sample/, chosen with --data."""
     import sys
@@ -226,6 +294,14 @@ def test_sample_data():
         finally:
             sys.argv = argv
         assert expect in out.getvalue(), (main.__module__, extra)
+
+
+def test_sample_is_labelled_synthetic():
+    from analyze_usage import SAMPLE
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        load(SAMPLE)
+    assert said.getvalue().startswith("SYNTHETIC")
 
 
 if __name__ == "__main__":
