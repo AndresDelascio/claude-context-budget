@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
-from prices import PRICES, cost_parts
+from prices import PRICES, PRICES_AS_OF, cost_parts
 
 DATA = Path(__file__).parent / "data"
 SAMPLE = Path(__file__).parent / "sample"  # made-up data; reports on it are labelled SYNTHETIC
@@ -139,7 +139,7 @@ def before_after(rows, split, turns=()):
     """
     before = per_call([r for r in rows if r["ts"] < split])  # ISO timestamps compare as text
     after = per_call([r for r in rows if r["ts"] >= split])
-    print(f"Main-conversation calls before / from {split} (UTC). US$ per call at list prices, COMPUTED from MEASURED tokens.")
+    print(f"Main-conversation calls before / from {split} (UTC). US$ per call at list prices as of {PRICES_AS_OF}, COMPUTED from MEASURED tokens.")
     print("Not a controlled test: the work in the two periods is not the same.\n")
     print(f"{'model':11s} {'period':7s} {'calls':>7s} {'$/call':>7s} {'read':>6s} {'write':>6s} {'out':>6s} {'median prompt':>14s}")
     for model in sorted(before.keys() & after.keys()):
@@ -188,7 +188,7 @@ def main():
         return before_after(rows, args.split, json.loads((args.data / "turns.json").read_text(encoding="utf-8")))
     prompts = json.loads((args.data / "prompts.json").read_text(encoding="utf-8"))
     total = sum(r["w"] for r in rows)
-    print(f"TOTAL {usd(total)} API-equivalent, {len(rows)} calls | {mix(rows)}")
+    print(f"TOTAL {usd(total)} API-equivalent at list prices as of {PRICES_AS_OF}, {len(rows)} calls | {mix(rows)}")
 
     print("\n== per day ==")
     for day, rs in sorted(group(rows, lambda r: r["ts"][:10]).items()):

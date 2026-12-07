@@ -5,6 +5,8 @@ Dollar figures made with this file are COMPUTED "API-equivalent cost": measured 
 counts times list prices. On a subscription plan this is not what you were billed.
 """
 
+PRICES_AS_OF = "2026-11-19"  # date the table below was read from the source above
+
 # US$ per million tokens: (input, 5-min cache write, 1-h cache write, cache read, output)
 PRICES = {
     "claude-fable-5-2":  (8.00, 10.00, 16.00, 0.20, 40.00),

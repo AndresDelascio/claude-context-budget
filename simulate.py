@@ -21,7 +21,7 @@ from statistics import median
 from pathlib import Path
 
 from analyze_usage import DATA, load
-from prices import PRICES, cost_parts
+from prices import PRICES, PRICES_AS_OF, cost_parts
 
 # --- ASSUMED values (not measured). Change them here. ---
 SUMMARY_OUT_TOKENS = 4_000  # tokens Claude writes for the hand-off summary at a checkpoint
@@ -166,7 +166,7 @@ def main():
 
     base, _ = simulate(rows)  # same running total as the policy rows, so "as logged" shows exactly 0.0%
     print(f"{len(rows)} API calls, {rows[0]['ts'][:10]} .. {rows[-1]['ts'][:10]} (UTC)")
-    print("Cost = US$ at API list prices, COMPUTED from MEASURED tokens. Not a subscription bill.\n")
+    print(f"Cost = US$ at API list prices as of {PRICES_AS_OF} (prices.py), COMPUTED from MEASURED tokens. Not a subscription bill.\n")
     print(f"{'policy':50s} {'cost':>11s} {'saved':>6s}  checkpoints")
     for label, kw in policies:
         cost, n = simulate(rows, starts=starts, **kw)
