@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 350" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Illustration: without a cap the conversation re-read on each step keeps growing past 400k tokens; with a 200k cap Claude summarizes and the bars drop back">
+  <!-- Text grey: #6e7781 on light screens (4.5:1 on white), #8b949e on dark (6:1 on GitHub dark). -->
+  <style>text[fill="#8b949e"]{fill:#6e7781}@media (prefers-color-scheme:dark){text[fill="#8b949e"]{fill:#8b949e}}</style>
   <!-- Illustration only: 85k-token start (measured median), 9k tokens added per step, 105k after a summary (measured median 106k). Not measured data. -->
   <text x="0.0" y="22.0" font-size="17" text-anchor="start" fill="#8b949e" font-weight="600">Why a long session costs more</text>
   <text x="0.0" y="44.0" font-size="13" text-anchor="start" fill="#8b949e">Each bar is one step. Its height is the conversation Claude re-reads on that step, and you pay for every bar.</text>
