@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 384" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Saving from the 200k cap: simulator 35%, 39% with subagents on Sonnet 5.5, 26% without the biggest session; real logs per call 45% on Opus 5.5, 7% on Fable 5.2, 14% more on Sonnet 5.5; controlled test no difference">
+  <!-- Text grey: #6e7781 on light screens (4.5:1 on white), #8b949e on dark (6:1 on GitHub dark). -->
+  <style>text[fill="#8b949e"]{fill:#6e7781}@media (prefers-color-scheme:dark){text[fill="#8b949e"]{fill:#8b949e}}</style>
   <!-- Numbers: README 'The result' table and STUDY.md sections 2, 3 and 9. Bar width = 5.2 px per 1%. -->
   <text x="0.0" y="22.0" font-size="17" text-anchor="start" fill="#8b949e" font-weight="600">What the 200k cap saved, test by test</text>
   <text x="0.0" y="44.0" font-size="13" text-anchor="start" fill="#8b949e">Bars to the right are savings. Bars to the left mean the cap cost more.</text>

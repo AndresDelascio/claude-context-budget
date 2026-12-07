@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 250" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Share of main-conversation spend by prompt size: 50k to 100k tokens 2%, 100k to 200k 16%, 200k to 400k 23%, over 400k 59%">
+  <!-- Text grey: #6e7781 on light screens (4.5:1 on white), #8b949e on dark (6:1 on GitHub dark). -->
+  <style>text[fill="#8b949e"]{fill:#6e7781}@media (prefers-color-scheme:dark){text[fill="#8b949e"]{fill:#8b949e}}</style>
   <!-- Numbers: "main-thread spend by prompt size" in the output of analyze_usage.py (computed). Bar width = 8 px per 1%. -->
-  <!-- Mid-grey text reads on both light and dark GitHub themes. -->
   <text x="0" y="22" font-size="16" font-weight="600" fill="#8b949e">Share of main-conversation spend by prompt size (computed)</text>
   <g font-size="14" fill="#8b949e">
     <text x="150" y="68" text-anchor="end">50k to 100k tokens</text>

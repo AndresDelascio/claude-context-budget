@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 342" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="A new session's first prompt is 89,428 tokens: tool definitions 54%, system prompt 14%, skills list 12%, my CLAUDE.md 2%">
+  <!-- Text grey: #6e7781 on light screens (4.5:1 on white), #8b949e on dark (6:1 on GitHub dark). -->
+  <style>text[fill="#8b949e"]{fill:#6e7781}@media (prefers-color-scheme:dark){text[fill="#8b949e"]{fill:#8b949e}}</style>
   <!-- Numbers: STUDY.md section 5 table (audit_startup.py). Total measured, parts estimated. -->
   <text x="0.0" y="22.0" font-size="17" text-anchor="start" fill="#8b949e" font-weight="600">What fills a new session before you type: 89,428 tokens</text>
   <text x="0.0" y="44.0" font-size="13" text-anchor="start" fill="#8b949e">One of my sessions on Nov 19, 2026. Over half is tool definitions; my own instructions are 2%.</text>

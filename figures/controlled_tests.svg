@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 364" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Controlled tests: in test 1 set-ups A, B and C overlap and D cost more in these runs (medians US$0.86, 0.93, 0.89, 1.11); in test 2 no cap and 200k cap overlap (US$3.26 and US$3.39)">
+  <!-- Text grey: #6e7781 on light screens (4.5:1 on white), #8b949e on dark (6:1 on GitHub dark). -->
+  <style>text[fill="#8b949e"]{fill:#6e7781}@media (prefers-color-scheme:dark){text[fill="#8b949e"]{fill:#8b949e}}</style>
   <!-- Numbers: STUDY.md tables in sections 8 and 9 (experiment.py). -->
   <text x="0.0" y="22.0" font-size="17" text-anchor="start" fill="#8b949e" font-weight="600">Controlled tests: every run, in US$</text>
   <text x="0.0" y="44.0" font-size="13" text-anchor="start" fill="#8b949e">Each dot is one run. The line is the median. Dots that overlap mean no clear difference.</text>

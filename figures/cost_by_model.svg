@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 308" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="The same month on each model: Haiku 5.5 US$974, Sonnet 5.5 US$2,509, Opus 5.5 US$5,019, Fable 5.2 US$7,131; as logged US$5,179">
+  <!-- Text grey: #6e7781 on light screens (4.5:1 on white), #8b949e on dark (6:1 on GitHub dark). -->
+  <style>text[fill="#8b949e"]{fill:#6e7781}@media (prefers-color-scheme:dark){text[fill="#8b949e"]{fill:#8b949e}}</style>
   <!-- Numbers: STUDY.md section 7 (analyze_usage.py), computed at list prices. -->
   <text x="0.0" y="22.0" font-size="17" text-anchor="start" fill="#8b949e" font-weight="600">The same month of calls, priced on each model</text>
   <text x="0.0" y="44.0" font-size="13" text-anchor="start" fill="#8b949e">39,275 calls at list prices (computed). Assumes the token counts would not change with the model.</text>
