@@ -305,7 +305,17 @@ def test_sample_is_labelled_synthetic():
 
 
 if __name__ == "__main__":
+    import traceback
+    failed = []
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
-            fn()
+            try:  # run every test, then report all failures, not just the first
+                fn()
+                print(f"pass  {name}")
+            except Exception:
+                traceback.print_exc()
+                print(f"FAIL  {name}")
+                failed.append(name)
+    if failed:
+        raise SystemExit(f"{len(failed)} failed: {', '.join(failed)}")
     print("ok")
