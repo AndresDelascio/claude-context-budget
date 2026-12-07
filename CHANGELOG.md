@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07
+- README: the first screen now says what the study shows and where to look, leads with the measured spend chart, and states next to the 35% estimate that the real logs and the controlled test only partly support it. The result table has a Kind column and five rows; the full tables stay in STUDY.md.
+- README: Limits moved up to just after the result. A Mermaid diagram of the pipeline replaces the inline poster image (the PNG and PDF are still linked). The options, the file list and the Next list are folded, and the sample output of `simulate.py` is shown.
+- README: the controlled-test and model-price charts are only in STUDY.md and GUIDE.md now, next to their tables.
+- `prices.py` holds the date its prices were read, and both reports print it in their header.
+- `test_scripts.py` names each test as it passes and reports every failure at the end, not just the first.
+- Charts: darker grey text on light screens, so small labels reach 4.5:1 contrast. Dark screens keep the old grey.
+
 ## 2026-11-30
 - The reports list each model id that prices.py does not price, with its number of calls, and leave those calls out of every US$ figure. If no call can be priced, they stop with a clear message instead of a ZeroDivisionError.
 - Runs on **sample/** print SYNTHETIC first, so the made-up numbers are not mistaken for my real logs.
