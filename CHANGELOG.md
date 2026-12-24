@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-24
+- **Correction: the per-prompt figures published since 2026-11-20 were wrong.** `extract_usage.py` counted two kinds of message that Claude Code writes itself as prompts I typed: the summary after each compaction and the marker for an interrupted request. They were 214 of the 1,280 records. The corrected figures, before Nov 16 and from Nov 16:
+
+  | Model | Figure | Before: old → new | From Nov 16: old → new |
+  |---|---|---|---|
+  | Opus 5.5 | Typed prompts | 823 → 774 | 182 → 135 |
+  | Opus 5.5 | Median US$ per prompt | 1.24 → 1.17 | 0.46 → 0.36 |
+  | Opus 5.5 | Mean US$ per prompt | 5.25 → 4.92 | 0.88 → 1.18 |
+  | Opus 5.5 | Calls per prompt | 38.6 → 36.2 | 12.4 → 16.7 |
+  | Fable 5.2 | Typed prompts | 51 → 43 | 66 → 35 |
+  | Fable 5.2 | Median US$ per prompt | 2.09 → 1.80 | 1.78 → 0.78 |
+  | Fable 5.2 | Mean US$ per prompt | 5.22 → 6.44 | 1.88 → 2.32 |
+  | Fable 5.2 | Calls per prompt | 31.8 → 41.0 | 12.5 → 15.1 |
+
+- The text that rested on them changed too. README: 12 calls per prompt against 39 is now 17 against 36, and "a third as many calls" is now "less than half". STUDY.md section 3: "most" of the drop in cost per prompt came from smaller requests; it is now "about half".
+- Not affected: total cost, cost per call, the simulator, the charts and the controlled tests. None of them use the prompt count.
+- The rule is one list, `AUTO_PREFIXES` in `extract_usage.py`. `analyze_usage.py` applies it too, so data extracted earlier is also counted correctly. A new test fails without it.
+- Both reports leave out the runs of `experiment.py`, so the study's own tests are not counted as my work. The published month has none.
+- `analyze_usage.py --split` also prints the calls, cost and typed prompts of each period, and a per-prompt row for all models together.
+- STUDY.md section 10 and a line in the README: a follow-up on ten more days, Nov 20 to 29. Not a controlled test.
+
 ## 2026-12-07
 - README: the first screen now says what the study shows and where to look, leads with the measured spend chart, and states next to the 35% estimate that the real logs and the controlled test only partly support it. The result table has a Kind column and five rows; the full tables stay in STUDY.md.
 - README: Limits moved up to just after the result. A Mermaid diagram of the pipeline replaces the inline poster image (the PNG and PDF are still linked). The options, the file list and the Next list are folded, and the sample output of `simulate.py` is shown.

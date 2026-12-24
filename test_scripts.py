@@ -121,6 +121,39 @@ def test_per_prompt():
     assert isclose(first["usd"], rows[1]["w"] + rows[2]["w"]) and isclose(second["usd"], rows[3]["w"])
 
 
+def test_automatic_messages_are_not_prompts():
+    # One typed prompt, then the two messages Claude Code writes itself, each followed by one call: 1 prompt, 3 calls.
+    rows = [dict(price(call(100_000)), ts=f"2026-01-01T00:0{minute}") for minute in (1, 3, 5)]
+    texts = ("fix the bug", "This session is being continued from a previous conversation that ran out of context.",
+             "[Request interrupted by user for tool use]")
+    turns = [{"ts": f"2026-01-01T00:0{2 * i}", "session": "s1", "text": text} for i, text in enumerate(texts)]
+    (prompt,) = per_prompt(rows, turns)
+    assert prompt["calls"] == 3
+    # The extractor does not save them in the first place.
+    with tempfile.TemporaryDirectory() as tmp:
+        logs, out = Path(tmp, "logs"), Path(tmp, "out")
+        (logs / "proj").mkdir(parents=True)
+        reply = {"type": "assistant", "timestamp": "t", "message": {"id": "m1", "model": OPUS, "usage": {"input_tokens": 5}}}
+        log = [{"type": "user", "timestamp": t["ts"], "message": {"content": t["text"]}} for t in turns] + [reply]
+        (logs / "proj" / "s1.jsonl").write_text("".join(json.dumps(d, separators=(",", ":")) + "\n" for d in log), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            extract_usage.main(logs, out)
+        assert [t["text"] for t in json.loads((out / "turns.json").read_text(encoding="utf-8"))] == ["fix the bug"]
+
+
+def test_load_leaves_out_experiment_runs():
+    # Calls made by experiment.py are the study's own test runs, not the work it measures.
+    from experiment import WORK
+    with tempfile.TemporaryDirectory() as tmp:
+        cols = "ts,project,session,subagent,agent_file,model,in,out,cache_write_5m,cache_write_1h,cache_read,tools,fast"
+        Path(tmp, "usage.csv").write_text(
+            f"{cols}\nt1,p,mine,0,,{OPUS},10,500,0,0,0,,0\nt2,C--Temp-{WORK.name}-runs-A1,test,0,,{OPUS},10,500,0,0,0,,0\n", encoding="utf-8")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            rows = load(Path(tmp))
+        assert [r["session"] for r in rows] == ["mine"] and "1 calls" in said.getvalue()
+
+
 def test_first_request():
     # A made-up session log: tool definitions and system prompt, one skills list, one message, then the first reply.
     tools = [{"name": "Read"}, {"name": "mcp__maps__find"}, {"name": "mcp__maps__route"}]

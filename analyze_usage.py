@@ -15,6 +15,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
+from extract_usage import AUTO_PREFIXES
 from prices import PRICES, PRICES_AS_OF, cost_parts
 
 DATA = Path(__file__).parent / "data"
@@ -24,6 +25,7 @@ MIN_CALLS = 100  # --split skips a model with fewer calls than this in either pe
 MIN_PROMPTS = 20  # same for the per-prompt table, in typed prompts
 CURRENT = ("claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")  # models compared by reprice()
 SCRATCH_MARK = "scratch-workspaces"  # a project folder with this in its name is shown by its last part only (long temp paths)
+EXPERIMENT_MARKS = ("ccb-experiment", "ccb-probe")  # project folders of this study's scripted runs (experiment.py, one early probe): not my own work
 DROP = 0.7  # a prompt below 70% of the previous call's prompt counts as a compaction (context was summarized)
 
 
@@ -37,12 +39,16 @@ def price(r):
 
 
 def load(data=DATA):
-    """Read usage.csv and price every call. Calls on a model that prices.py does not list are left out."""
+    """Read usage.csv and price every call. Left out: this study's scripted runs, and calls on a model prices.py does not list."""
     if not (data / "usage.csv").exists():
         raise SystemExit(f"{data / 'usage.csv'} not found. Run python extract_usage.py first.")
     rows = list(csv.DictReader((data / "usage.csv").open(encoding="utf-8")))
     if data.resolve() == SAMPLE.resolve():
         print("SYNTHETIC: made-up sample data, not real usage. MEASURED below means read from these made-up logs.\n")
+    own = [r for r in rows if not any(mark in r["project"] for mark in EXPERIMENT_MARKS)]
+    if len(own) < len(rows):
+        print(f"Left out of every figure: {len(rows) - len(own)} calls made by this study's own scripted test runs\n")
+    rows = own
     priced = [r for r in rows if r["model"] in PRICES]
     unknown = Counter(r["model"] for r in rows if r["model"] not in PRICES)
     if unknown:  # say so instead of failing or guessing a price
@@ -99,8 +105,10 @@ def per_prompt(rows, turns):
 
     A call (main conversation or subagent) belongs to the last prompt typed before it in the same
     session, so this is the cost of getting one request done, not of one step. `turns` is turns.json.
+    Messages Claude Code wrote itself are skipped here too: a turns.json made before 2026-12-24 has them.
     Calls made before a session's first typed prompt are left out.
     """
+    turns = [t for t in turns if not t.get("text", "").startswith(AUTO_PREFIXES)]
     typed = {s: sorted(t["ts"] for t in ts) for s, ts in group(turns, lambda t: t["session"]).items()}
     out = {}
     for r in sorted(rows, key=lambda r: r["ts"]):
@@ -152,8 +160,15 @@ def before_after(rows, split, turns=()):
         print(f"{'':11s} change  {'':7s} {100 * (a['usd'] / b['usd'] - 1):+6.0f}%\n")
 
     # Per typed prompt: a cheaper call is no saving if the same request now takes more calls.
-    prompts = group(per_prompt(rows, turns), lambda p: p["model"])
+    every = per_prompt(rows, turns)
+    prompts = {"all models": every, **group(every, lambda p: p["model"])}
     print("Per typed prompt (main and subagent calls it set off). US$ COMPUTED, counts MEASURED.\n")
+    for period, late in (("before", False), ("after", True)):
+        rs, ps = [r for r in rows if (r["ts"] >= split) == late], [p for p in every if (p["ts"] >= split) == late]
+        if rs:
+            print(f"{period:7s} {rs[0]['ts'][:16]} .. {rs[-1]['ts'][:16]}  {len(rs):7,d} calls {usd(sum(r['w'] for r in rs))}  "
+                  f"{len(ps):5,d} typed prompts set off {usd(sum(p['usd'] for p in ps))} of it")
+    print()
     print(f"{'model':11s} {'period':7s} {'prompts':>7s} {'median $':>9s} {'mean $':>8s} {'calls/prompt':>13s}")
     for model, ps in sorted(prompts.items()):
         b, a = [p for p in ps if p["ts"] < split], [p for p in ps if p["ts"] >= split]

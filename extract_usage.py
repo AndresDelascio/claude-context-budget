@@ -18,6 +18,9 @@ from pathlib import Path
 CLAUDE_DIR = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
 LOG_ROOT = CLAUDE_DIR / "projects"
 OUT_DIR = Path(__file__).parent / "data"
+# A logged user message that starts like this was not typed: tags and commands, the summary Claude Code
+# writes after a compaction, and the marker it adds when you press Esc. analyze_usage.py uses the same list.
+AUTO_PREFIXES = ("<", "This session is being continued from a previous conversation", "[Request interrupted by user")
 
 
 def cache_writes(u):
@@ -78,7 +81,7 @@ def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
                     c = (d.get("message") or {}).get("content")
                     if isinstance(c, list):
                         c = " ".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text")
-                    if (isinstance(c, str) and c.strip() and not c.lstrip().startswith("<")
+                    if (isinstance(c, str) and c.strip() and not c.lstrip().startswith(AUTO_PREFIXES)
                             and not d.get("isMeta") and not d.get("isSidechain")):
                         prompts.setdefault(session, c.strip()[:300])
                         # every typed prompt, so spend can be grouped per user turn
