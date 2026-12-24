@@ -43,16 +43,17 @@ The models named below are three Claude models. From priciest to cheapest per to
 - **Dollars are list-price equivalents, not money saved.** I am on a subscription, so for me the saving is usage. I assume the usage limit counts tokens roughly the way the prices do. Prices are those in **prices.py**, read on 2026-11-19; later runs use whatever that file says.
 - "Without" is the month as logged, measured tokens at list prices. An open-source tool, ccusage, counts the same tokens to within 0.01% ([STUDY.md](STUDY.md), section 1).
 - The simulator replays the same calls with the cap, so it rests on stated assumptions. With subagents moved to Sonnet 5.5 it saves 39%; without the one session that was half the month, 26%.
-- The real logs are what happened after I turned the setting on: four days of data. The cap helps where prompts were long: my median prompt before was 370k tokens on Opus 5.5, 199k on Fable 5.2 and 111k on Sonnet 5.5 (measured). My requests in those four days were also smaller (12 calls per typed prompt against 39, measured), so these numbers cannot separate the cap from the change in work.
+- The real logs are what happened after I turned the setting on: four days of data. The cap helps where prompts were long: my median prompt before was 370k tokens on Opus 5.5, 199k on Fable 5.2 and 111k on Sonnet 5.5 (measured). My requests in those four days were also smaller (17 calls per typed prompt against 36 on Opus 5.5, measured), so these numbers cannot separate the cap from the change in work.
 - The controlled test ran the same scripted task with the cap off and on. The cap cut the prompt tokens re-read by 22%, but on a task that only just passes 200k the two compactions cost as much as they saved.
+- **Follow-up, ten more days (Nov 20 to 29):** at about the same spend per day I typed twice as many prompts. Cost per typed prompt fell by 28% to 50%, depending on the measure (computed). That is an Opus 5.5 result: Fable 5.2 stayed about the same per call, and Sonnet 5.5 cost 42% more. My work also changed, so this does not prove the cap did it.
 
-Full tables for all three kinds of test: [STUDY.md](STUDY.md), sections 2, 3 and 9.
+Full tables for all three kinds of test: [STUDY.md](STUDY.md), sections 2, 3, 9 and 10.
 
 ## Limits
 
 - One person, one month, mostly long coding sessions in the Claude desktop app. Your mix will differ, which is why the tool runs on your logs.
 - Dollars are list prices times measured tokens, not a bill.
-- The before and after comparison is not a controlled test: the work differs (a third as many calls per prompt), and the second period is four days.
+- The before and after comparison is not a controlled test: the work differs (less than half as many calls per prompt on Opus 5.5), and the second period is four days. The ten-day follow-up is not controlled either.
 - One session was 50% of the month. Without it the simulated saving is 26%, not 35%.
 - The simulator assumes the same work after a checkpoint. It does not model answer quality. Its result moves from 38% to 27% as the assumed carry-over grows from 5,000 to 50,000 tokens.
 - The simulator only models the cap. `/clear` between tasks and Claude Code's clearing of old tool results also shrink a session, and their savings are not counted.
@@ -238,7 +239,6 @@ GitHub runs the same check, plus both reports on **sample/**, on Ubuntu 24.04 an
 <summary>Next</summary>
 
 - The cap test on a task that runs to 500k tokens or more, and on Opus 5.5, to find where the cap starts to pay.
-- A longer before and after comparison. The one here covers four days.
 - More startup trims (connectors, the skills list budget, other unused tools), each measured like the first two.
 - More measured `/delegate` runs, on bulk reading jobs where it should pay.
 - The code map on a larger repo, where grep is not enough.
