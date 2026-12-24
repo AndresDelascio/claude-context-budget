@@ -2,7 +2,7 @@
 
 This is the full write-up behind the [README](README.md). Each section gives the numbers, how they were produced, and their limits.
 
-Data: one month of my own Claude Code logs, Oct 19 to Nov 19, 2026, 39,275 API calls, 90 sessions. Sections 8 and 9 are separate: controlled tests of 18 scripted runs.
+Data: one month of my own Claude Code logs, Oct 19 to Nov 19, 2026, 39,275 API calls, 90 sessions. Sections 8 and 9 are separate: controlled tests of 18 scripted runs. Section 10 is a follow-up on the ten days after the month.
 
 Three kinds of number appear, and each one is labelled:
 
@@ -21,6 +21,7 @@ Contents:
 7. [The same calls on each model](#7-the-same-calls-on-each-model)
 8. [Controlled test: project file, code map, handoff](#8-controlled-test-project-file-code-map-handoff)
 9. [Controlled test: the 200k cap](#9-controlled-test-the-200k-cap)
+10. [Follow-up: ten more days with the cap](#10-follow-up-ten-more-days-with-the-cap)
 
 ## 1. Baseline
 
@@ -125,20 +126,29 @@ python analyze_usage.py --split 2026-11-16
 
 A cheaper call is no saving if the same request now takes more calls. So the same command also groups the calls by the prompt I typed: every call, main conversation or subagent, belongs to the last prompt typed before it in its session.
 
+*Corrected on 2026-12-24. The first version of this table also counted messages that Claude Code writes itself as typed prompts. The [changelog](CHANGELOG.md) has the old and new values.*
+
 | Model | Period | Typed prompts | Median US$ per prompt | Mean US$ per prompt | Calls per prompt |
 |---|---|---|---|---|---|
-| Opus 5.5 | before | 823 | 1.24 | 5.25 | 38.6 |
-| Opus 5.5 | from Nov 16 | 182 | 0.46 | 0.88 | 12.4 |
-| Fable 5.2 | before | 51 | 2.09 | 5.22 | 31.8 |
-| Fable 5.2 | from Nov 16 | 66 | 1.78 | 1.88 | 12.5 |
+| Opus 5.5 | before | 774 | 1.17 | 4.92 | 36.2 |
+| Opus 5.5 | from Nov 16 | 135 | 0.36 | 1.18 | 16.7 |
+| Fable 5.2 | before | 43 | 1.80 | 6.44 | 41.0 |
+| Fable 5.2 | from Nov 16 | 35 | 0.78 | 2.32 | 15.1 |
 
 Prompt and call counts are measured. Dollars are computed. Sonnet 5.5 had fewer than 20 typed prompts in a period and is left out.
 
-Cost per prompt fell more than cost per call. Most of that is not the cap: a prompt in the second period set off about a third as many calls, so the requests themselves were smaller. This table does not show the cap adding calls, and it does not show the cap saving money per task either. Only a controlled test, the same task with the cap on and off, can separate the two.
+What counts as a typed prompt:
+
+- Not counted: the summary Claude Code writes after a compaction ("This session is being continued from a previous conversation"), the marker it adds when I interrupt it, and slash commands, which the logs store in another form. Their calls go to the last typed prompt before them.
+- Not counted, though I typed them: messages I sent while Claude was still working, which the logs also store in another form. I found 54 before Nov 16 and 1 after. With them, Opus 5.5 goes from 35.3 to 16.6 calls per prompt instead of 36.2 to 16.7, so the conclusions hold (a one-off check, not printed by the script).
+- Counted, though I did not type them: 7 opening messages, out of 1,023 prompts, that one session wrote to start another.
+- Calls with no typed prompt before them in their session are left out: 16% of spend before Nov 16 and 20% after (computed). Most of that is in sessions that open with an automatic summary of an earlier one.
+
+Cost per prompt fell more than cost per call. On Opus 5.5 the calls per prompt fell 54% and the cost of each of those calls fell 48% (computed), so about half of the drop is smaller requests, not cheaper calls. This table does not show the cap adding calls, and it does not show the cap saving money per task either. Only a controlled test, the same task with the cap on and off, can separate the two.
 
 Limits of this comparison:
 
-- It is not a controlled test. The work before and after is not the same work, and the second period is only four days.
+- It is not a controlled test. The work before and after is not the same work, and the second period is only four days. Section 10 adds ten more.
 - I did not record the day I changed the setting. Nov 16 is the first day in the logs where almost no spend sits above 200k. That the setting caused the drop is my inference from the prompt sizes.
 
 ### Checking the simulator against real compactions
@@ -474,6 +484,56 @@ Run it yourself:
 
 ```
 python experiment.py --runs 3 --arms EF
+```
+
+## 10. Follow-up: ten more days with the cap
+
+Section 3 had four days with the cap on. I extracted my logs again at the end of November and compared the days up to Nov 19 with the days from Nov 20. The scripted runs of sections 8 and 9, with their pilots, are left out: 1,860 calls that were not my own work.
+
+| | Oct 19 to Nov 19 | From Nov 20 | Change | Kind |
+|---|---|---|---|---|
+| Days (UTC) | 32 | 10 | | |
+| API calls | 40,084 | 25,218 | | measured |
+| Cost | US$5,282 | US$1,670 | | computed |
+| Cost per day | US$165 | US$167 | +1% | computed |
+| Typed prompts | 1,087 | 681 | | measured |
+| Typed prompts per day | 34 | 68 | 2.0 times | computed |
+| All spend divided by typed prompts | US$4.86 | US$2.45 | -50% | computed |
+| Spend a prompt set off, mean | US$4.10 | US$2.38 | -42% | computed |
+| Spend a prompt set off, median | US$0.89 | US$0.61 | -32% | computed |
+| Calls per typed prompt | 31.0 | 36.2 | +17% | measured |
+| Spend on main-conversation prompts over 200k tokens | 75% | 0% (1 call) | | computed |
+
+The data ends 25 minutes into Nov 30 (UTC), so I count ten days. The first period is slightly larger than the month in section 1 because that extract stopped at 18:42 UTC on Nov 19. The cap was already on for the last four days of the first period. "All spend" is higher than the mean because it includes calls with no typed prompt before them in their session.
+
+Cost per main-conversation call (computed):
+
+| Model | Calls before | Calls from Nov 20 | US$ before | US$ from Nov 20 | Change |
+|---|---|---|---|---|---|
+| Opus 5.5 | 33,205 | 9,470 | 0.133 | 0.076 | -43% |
+| Fable 5.2 | 2,521 | 2,262 | 0.162 | 0.166 | +3% |
+| Sonnet 5.5 | 319 | 525 | 0.039 | 0.055 | +42% |
+
+What the data supports:
+
+- **The cap held.** One main-conversation call out of 12,257 had a prompt over 200k tokens (measured).
+- **Cost per prompt fell by 28% to 50%.** I spent about the same per day and typed about twice as many prompts. The size of the drop depends on the measure: 50% on all spend, 42% on the mean, 32% on the median, 28% on the mean without the costliest session of each period.
+- **The requests did not get smaller this time.** Calls per prompt went up, so the drop comes from cheaper calls. Of the three models, only Opus 5.5 got cheaper per main-conversation call. By typed prompt, Opus 5.5 fell 51% on the median, while Fable 5.2 rose 47% on the median and fell 10% on the mean (computed).
+- **Sonnet 5.5 cost more per call, not less.** Most of the rise is cache writes, US$0.022 to US$0.035 a call (computed). Its median prompt was already 119k tokens before (measured), so the cap had little to cut.
+
+Limits:
+
+- It is not a controlled test. The projects, the mix of models and the use of subagents (7% of spend before, 33% after) all changed, so the drop cannot be credited to the cap alone.
+- One session was half the spend of the first period. Without the costliest session of each period, the mean falls 28% (US$2.59 to US$1.85), not 42% (computed in a one-off check, not printed by the script).
+- The prompt counts follow the rules in section 3, so messages I sent while Claude was still working are missing: 56 before Nov 20 and 7 after. With them, all spend per typed prompt falls 47% (US$4.62 to US$2.43), not 50% (computed in a one-off check).
+- Ten days, one person, and uneven days: from 2 to 143 typed prompts a day (measured).
+
+The commands I ran, on an extract kept in its own folder. Leave out `--data` to use your own **data/** folder:
+
+```
+python analyze_usage.py --data data/run_2026-11-29 --split 2026-11-20
+python simulate.py --data data/run_2026-11-29 --until 2026-11-20    # last lines: share of spend over 200k, before
+python simulate.py --data data/run_2026-11-29 --since 2026-11-20    # the same, after
 ```
 
 ## Sources
