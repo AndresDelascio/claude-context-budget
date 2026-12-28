@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-28
+- New: STUDY.md section 11, a README section and a chart (**figures/spend_per_week.svg**) on four more weeks of my logs, Nov 30 to Dec 27. Not a controlled test.
+- **Correction: the prompt counts were too low.** `extract_usage.py` missed prompts typed while Claude was still working, which the logs store in another form, and prompts that start with pasted text. STUDY.md section 3, before Nov 16 and from Nov 16:
+
+  | Model | Figure | Before: old → new | From Nov 16: old → new |
+  |---|---|---|---|
+  | Opus 5.5 | Typed prompts | 774 → 847 | 135 → 138 |
+  | Opus 5.5 | Median US$ per prompt | 1.17 → 1.08 | 0.36 → 0.30 |
+  | Opus 5.5 | Mean US$ per prompt | 4.92 → 4.70 | 1.18 → 1.15 |
+  | Opus 5.5 | Calls per prompt | 36.2 → 34.5 | 16.7 → 16.4 |
+  | Fable 5.2 | Calls per prompt | 41.0, no change | 15.1 → 14.9 |
+
+  STUDY.md section 10, up to Nov 19 and from Nov 20:
+
+  | Figure | Up to Nov 19: old → new | From Nov 20: old → new |
+  |---|---|---|
+  | Typed prompts | 1,087 → 1,171 | 681 → 705 |
+  | All spend per prompt, US$ | 4.86 → 4.51 | 2.45 → 2.37 |
+  | Mean US$ per prompt | 4.10 → 3.96 | 2.38 → 2.33 |
+  | Median US$ per prompt | 0.89 → 0.85 | 0.61 → 0.57 |
+  | Calls per prompt | 31.0 → 29.8 | 36.2 → 35.3 |
+
+- The text that rested on them changed too. The drop in cost per prompt in the ten-day follow-up is now 33% to 47%, not 28% to 50%. The conclusions are the same.
+- Not affected: total cost, cost per call, the simulator, the older charts and the controlled tests.
+- To count the prompts typed while Claude was working in your own data, run `extract_usage.py` again. A new test fails without the fix.
+- `prices.py` adds Opus 5.6, Sonnet 5.6 and Sonnet 5, and all its prices were read again. None of the old ones changed.
+- Known gap, not fixed: `analyze_usage.py` counts too few compactions when the cap keeps prompts short. STUDY.md section 11 has the numbers.
+
 ## 2026-12-24
 - **Correction: the per-prompt figures published since 2026-11-20 were wrong.** `extract_usage.py` counted two kinds of message that Claude Code writes itself as prompts I typed: the summary after each compaction and the marker for an interrupted request. They were 214 of the 1,280 records. The corrected figures, before Nov 16 and from Nov 16:
 

@@ -141,6 +141,25 @@ def test_automatic_messages_are_not_prompts():
         assert [t["text"] for t in json.loads((out / "turns.json").read_text(encoding="utf-8"))] == ["fix the bug"]
 
 
+def test_pasted_and_queued_prompts_are_counted():
+    # Typed prompts that do not look like one: it opens with pasted text, or it was sent while Claude was working.
+    # An agent's report is queued the same way, but its origin is not a person.
+    def queued(prompt, kind):
+        return {"type": "attachment", "timestamp": "t2",
+                "attachment": {"type": "queued_command", "commandMode": "prompt", "prompt": prompt, "origin": {"kind": kind}}}
+    log = [{"type": "user", "timestamp": "t1", "message": {"content": '<pasted_content id="1">log</pasted_content> why?'}},
+           queued("also run the tests", "human"), queued("agent report", "peer"),
+           {"type": "user", "timestamp": "t3", "message": {"content": "<task-notification>done</task-notification>"}},
+           {"type": "assistant", "timestamp": "t4", "message": {"id": "m1", "model": OPUS, "usage": {"input_tokens": 5}}}]
+    with tempfile.TemporaryDirectory() as tmp:
+        logs, out = Path(tmp, "logs"), Path(tmp, "out")
+        (logs / "proj").mkdir(parents=True)
+        (logs / "proj" / "s1.jsonl").write_text("".join(json.dumps(d, separators=(",", ":")) + "\n" for d in log), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            extract_usage.main(logs, out)
+        assert [t["ts"] for t in json.loads((out / "turns.json").read_text(encoding="utf-8"))] == ["t1", "t2"]
+
+
 def test_load_leaves_out_experiment_runs():
     # Calls made by experiment.py are the study's own test runs, not the work it measures.
     from experiment import WORK

@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
-from extract_usage import AUTO_PREFIXES
+from extract_usage import is_typed
 from prices import PRICES, PRICES_AS_OF, cost_parts
 
 DATA = Path(__file__).parent / "data"
@@ -106,9 +106,10 @@ def per_prompt(rows, turns):
     A call (main conversation or subagent) belongs to the last prompt typed before it in the same
     session, so this is the cost of getting one request done, not of one step. `turns` is turns.json.
     Messages Claude Code wrote itself are skipped here too: a turns.json made before 2026-12-24 has them.
+    Prompts typed while Claude was working are only in a turns.json made since 2026-12-28.
     Calls made before a session's first typed prompt are left out.
     """
-    turns = [t for t in turns if not t.get("text", "").startswith(AUTO_PREFIXES)]
+    turns = [t for t in turns if is_typed(t.get("text", ""))]
     typed = {s: sorted(t["ts"] for t in ts) for s, ts in group(turns, lambda t: t["session"]).items()}
     out = {}
     for r in sorted(rows, key=lambda r: r["ts"]):

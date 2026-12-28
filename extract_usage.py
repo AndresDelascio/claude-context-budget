@@ -19,8 +19,14 @@ CLAUDE_DIR = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude"
 LOG_ROOT = CLAUDE_DIR / "projects"
 OUT_DIR = Path(__file__).parent / "data"
 # A logged user message that starts like this was not typed: tags and commands, the summary Claude Code
-# writes after a compaction, and the marker it adds when you press Esc. analyze_usage.py uses the same list.
+# writes after a compaction, and the marker it adds when you press Esc.
 AUTO_PREFIXES = ("<", "This session is being continued from a previous conversation", "[Request interrupted by user")
+PASTE_PREFIX = "<pasted_content"  # the exception: a prompt that opens with text you pasted
+
+
+def is_typed(text):
+    """True for a prompt you sent, False for a message Claude Code wrote itself. analyze_usage.py uses it too."""
+    return text.startswith(PASTE_PREFIX) or not text.startswith(AUTO_PREFIXES)
 
 
 def cache_writes(u):
@@ -72,16 +78,19 @@ def main(log_root=LOG_ROOT, out_dir=OUT_DIR):
                     row["cache_read"] = max(row["cache_read"], u.get("cache_read_input_tokens") or 0)
                     if tools:
                         row["tools"] = "|".join(filter(None, [row["tools"], *tools]))
-                elif (not is_subagent_file and '"tool_result"' not in line
-                      and line.startswith('{') and '"type":"user"' in line and len(line) < 200_000):
+                elif (not is_subagent_file and line.startswith('{') and len(line) < 200_000
+                      and ('"queued_command"' in line or '"type":"user"' in line and '"tool_result"' not in line)):
                     try:
                         d = json.loads(line)
                     except json.JSONDecodeError:
                         continue
                     c = (d.get("message") or {}).get("content")
+                    if d.get("type") == "attachment":  # a prompt typed while Claude was still working is logged as one
+                        a = d.get("attachment") or {}
+                        c = a.get("prompt") if (a.get("origin") or {}).get("kind") == "human" and not a.get("isMeta") else None
                     if isinstance(c, list):
                         c = " ".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text")
-                    if (isinstance(c, str) and c.strip() and not c.lstrip().startswith(AUTO_PREFIXES)
+                    if (isinstance(c, str) and c.strip() and is_typed(c.lstrip())
                             and not d.get("isMeta") and not d.get("isSidechain")):
                         prompts.setdefault(session, c.strip()[:300])
                         # every typed prompt, so spend can be grouped per user turn
