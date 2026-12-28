@@ -24,7 +24,7 @@ If you are unsure, start one row lower than you think you need.
 
 ## What the model choice costs
 
-List prices in US$ per million tokens, read on 2026-11-19 (**prices.py**):
+List prices in US$ per million tokens, read on 2026-11-19 and again on 2026-12-28 (**prices.py**):
 
 | Model | Input | Output | Cache read | Compared with Sonnet 5.5 |
 |---|---|---|---|---|
@@ -32,6 +32,8 @@ List prices in US$ per million tokens, read on 2026-11-19 (**prices.py**):
 | Sonnet 5.5 | 2.00 | 10.00 | 0.10 | 1x |
 | Opus 5.5 | 4.00 | 20.00 | 0.20 | 2x |
 | Fable 5.2 | 8.00 | 40.00 | 0.20 | 4x on input and output, 2x on cache reads |
+
+Opus 5.6 and Sonnet 5.6 cost the same per token as Opus 5.5 and Sonnet 5.5, so each row above and in the job table covers both versions.
 
 Haiku note: a Haiku 5.5 prompt above 100,000 tokens pays 5 times the price on every token of that call. Haiku is the cheap choice for a short, fresh job. It is not a cheap place to continue a long chat.
 
@@ -55,7 +57,7 @@ python analyze_usage.py
 ## Four ways the bill grows without you noticing
 
 1. **A long chat on an expensive model.** Every call re-reads the whole conversation. 76% of my spend was on main-chat calls with a prompt above 200,000 tokens (computed). Fix: a new session per task, and the `autoCompactWindow` setting (see **STUDY.md**, section 3).
-2. **Subagents that copy the main model.** A subagent started from a Fable 5.2 chat runs on Fable 5.2 unless told otherwise. One small job cost US$0.15 on Sonnet 5.5 against US$0.60 on Fable 5.2 (computed from one measured run). Fix: the `/delegate` skill in this repo, or the settings below.
+2. **Subagents that copy the main model.** A subagent started from a Fable 5.2 chat runs on Fable 5.2 unless told otherwise. One small job cost US$0.15 on Sonnet 5.5 against US$0.60 on Fable 5.2 (computed from one measured run). From Nov 30 to Dec 27 subagents were 45% of my spend, and those on Fable 5.2 alone were 15% (computed). Fix: the `/delegate` skill in this repo, or the settings below.
 3. **Tiny jobs sent to a subagent.** A subagent's first prompt was about 48,000 tokens before it read anything (measured, two runs). Delegating pays for bulk reading. It does not pay for a one-line lookup.
 4. **Fast mode left on.** It doubles every price on the models that have it (list price, not measured here).
 

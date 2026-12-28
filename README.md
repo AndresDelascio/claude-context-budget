@@ -40,20 +40,39 @@ The models named below are three Claude models. From priciest to cheapest per to
 | **Controlled test:** one 35-prompt task on Sonnet 5.5, median of 3 runs | controlled, tokens measured | US$3.26 | US$3.39 | none (runs overlap) |
 
 - **Kinds of number.** Measured: token, call and character counts read from the logs. Computed: measured tokens times API list prices. Estimated: rests on a stated assumption (the simulator, and token counts per part of a prompt).
-- **Dollars are list-price equivalents, not money saved.** I am on a subscription, so for me the saving is usage. I assume the usage limit counts tokens roughly the way the prices do. Prices are those in **prices.py**, read on 2026-11-19; later runs use whatever that file says.
+- **Dollars are list-price equivalents, not money saved.** I am on a subscription, so for me the saving is usage. I assume the usage limit counts tokens roughly the way the prices do. Prices are those in **prices.py**, read on 2026-11-19 and unchanged when I read them again on 2026-12-28.
 - "Without" is the month as logged, measured tokens at list prices. An open-source tool, ccusage, counts the same tokens to within 0.01% ([STUDY.md](STUDY.md), section 1).
 - The simulator replays the same calls with the cap, so it rests on stated assumptions. With subagents moved to Sonnet 5.5 it saves 39%; without the one session that was half the month, 26%.
-- The real logs are what happened after I turned the setting on: four days of data. The cap helps where prompts were long: my median prompt before was 370k tokens on Opus 5.5, 199k on Fable 5.2 and 111k on Sonnet 5.5 (measured). My requests in those four days were also smaller (17 calls per typed prompt against 36 on Opus 5.5, measured), so these numbers cannot separate the cap from the change in work.
+- The real logs are what happened after I turned the setting on: four days of data. The cap helps where prompts were long: my median prompt before was 370k tokens on Opus 5.5, 199k on Fable 5.2 and 111k on Sonnet 5.5 (measured). My requests in those four days were also smaller (16 calls per typed prompt against 34 on Opus 5.5, measured), so these numbers cannot separate the cap from the change in work.
 - The controlled test ran the same scripted task with the cap off and on. The cap cut the prompt tokens re-read by 22%, but on a task that only just passes 200k the two compactions cost as much as they saved.
-- **Follow-up, ten more days (Nov 20 to 29):** at about the same spend per day I typed twice as many prompts. Cost per typed prompt fell by 28% to 50%, depending on the measure (computed). That is an Opus 5.5 result: Fable 5.2 stayed about the same per call, and Sonnet 5.5 cost 42% more. My work also changed, so this does not prove the cap did it.
+- **Follow-up, ten more days (Nov 20 to 29):** at about the same spend per day I typed twice as many prompts. Cost per typed prompt fell by 33% to 47%, depending on the measure (computed). That is an Opus 5.5 result: Fable 5.2 stayed about the same per call, and Sonnet 5.5 cost 42% more. My work also changed, so this does not prove the cap did it.
 
-Full tables for all three kinds of test: [STUDY.md](STUDY.md), sections 2, 3, 9 and 10.
+Full tables for all three kinds of test: [STUDY.md](STUDY.md), sections 2, 3 and 9. The follow-ups are in sections 10 and 11.
+
+## My usage since then
+
+I measured again on Dec 28. The cap was still on, and I now hand much more of the work to subagents (helper chats that Claude starts to do one part of a job).
+
+![Cost per week at list prices from Oct 19 to Dec 27: US$1,516 in the first week, US$522 in the last. Subagents go from none to about half](figures/spend_per_week.svg)
+
+| | Oct 19 to Nov 19 | Nov 30 to Dec 27 | Kind |
+|---|---|---|---|
+| Cost per day | US$165 | US$98 | computed |
+| Cost per typed prompt, all spend | US$4.51 | US$2.71 | computed |
+| Main-chat calls with a prompt over 200k tokens | 69% | none | measured |
+| Subagents, share of spend | 7% | 45% | computed |
+| Re-reading the chat, share of spend | 55% | 24% | computed |
+| Writing it to the cache, share of spend | 29% | 55% | computed |
+
+- **The cost moved.** Re-reading long chats was the biggest cost. Now it is writing the chat to the cache again: about 14% of spend comes right after Claude summarizes a chat, and about 11% when I come back to one after more than an hour (computed).
+- **The next saving is the subagents' model.** Running all of them on Sonnet 5.5 would have cut these four weeks by an estimated 19%, if they used the same tokens. A tighter cap would not help: 150k costs an estimated 8% more.
+- This is not a controlled test. The projects and models changed too. The full tables are in [STUDY.md](STUDY.md), section 11.
 
 ## Limits
 
-- One person, one month, mostly long coding sessions in the Claude desktop app. Your mix will differ, which is why the tool runs on your logs.
+- One person, one month plus two follow-ups, mostly long coding sessions in the Claude desktop app. Your mix will differ, which is why the tool runs on your logs.
 - Dollars are list prices times measured tokens, not a bill.
-- The before and after comparison is not a controlled test: the work differs (less than half as many calls per prompt on Opus 5.5), and the second period is four days. The ten-day follow-up is not controlled either.
+- The before and after comparison is not a controlled test: the work differs (less than half as many calls per prompt on Opus 5.5), and the second period is four days. The two follow-ups are not controlled either.
 - One session was 50% of the month. Without it the simulated saving is 26%, not 35%.
 - The simulator assumes the same work after a checkpoint. It does not model answer quality. Its result moves from 38% to 27% as the assumed carry-over grows from 5,000 to 50,000 tokens.
 - The simulator only models the cap. `/clear` between tasks and Claude Code's clearing of old tool results also shrink a session, and their savings are not counted.
@@ -82,7 +101,7 @@ Three results surprised me:
 
 ## What to do about it
 
-In order of effect on my usage:
+In order of effect on my usage in the first month:
 
 | Step | How | Effect on my usage |
 |---|---|---|
@@ -90,8 +109,9 @@ In order of effect on my usage:
 | 2. One task per session | Start a new session when the task changes | Part of the same estimate |
 | 3. Remove tools you do not use | A deny rule in the project's `.claude/settings.local.json` | One tool was 37,384 characters (measured), about 13,000 tokens in every request (estimated) |
 | 4. Keep one-project skills in that project | Move them from `~/.claude/skills` to the project's `.claude/skills` | About 1,500 tokens (estimated), and 28 skill descriptions that had been cut off came back (measured) |
-| 5. Give subagents a cheaper model | The `/delegate` skill in this repo | About 4 times cheaper for one job. Subagents were only 7.2% of my spend, so a small lever for me |
+| 5. Give subagents a cheaper model | The `/delegate` skill in this repo | About 4 times cheaper for one job. Subagents were 7% of my spend in the first month and 45% from Nov 30 to Dec 27, so this is now my largest lever: an estimated 19% |
 | 6. Pick the model on purpose | **[GUIDE.md](GUIDE.md)**, one page | The same month costs US$2,509 on Sonnet 5.5 and US$7,131 on Fable 5.2 (computed, assumes equal tokens) |
+| 7. Finish a chat in one sitting | After a break of more than an hour, start a new chat with a short summary if the old one is long | Coming back late was 11% of spend from Nov 30 to Dec 27 (computed). The saving is smaller, because a new chat also loads about 80,000 tokens (measured) |
 
 I use steps 1, 3 and 4 every day.
 
@@ -154,7 +174,7 @@ python simulate.py --data sample        # synthetic data, not my real logs
 SYNTHETIC: made-up sample data, not real usage. MEASURED below means read from these made-up logs.
 
 1794 API calls, 2026-01-01 .. 2026-01-14 (UTC)
-Cost = US$ at API list prices as of 2026-11-19 (prices.py), COMPUTED from MEASURED tokens. Not a subscription bill.
+Cost = US$ at API list prices as of 2026-12-28 (prices.py), COMPUTED from MEASURED tokens. Not a subscription bill.
 
 policy                                                    cost  saved  checkpoints
 as logged                                          $    147.88   0.0%
@@ -222,7 +242,7 @@ GitHub runs the same check, plus both reports on **sample/**, on Ubuntu 24.04 an
 - **GUIDE.md** is the one-page guide for picking a model and an effort level.
 - **figures/** holds the charts and the one-page map of the repo (**how_it_works.png** and **.pdf**, made from **how_it_works.html**). Each chart is a small SVG file whose numbers come from STUDY.md, noted in a comment at its top.
 - **extract_usage.py** reads the Claude Code logs and writes one row per API call to **data/usage.csv**.
-- **prices.py** holds the price table, the date it was read, and the function that turns tokens into dollars. It lists six models. Calls on any other model are left out, and the scripts say how many.
+- **prices.py** holds the price table, the date it was read, and the function that turns tokens into dollars. It lists nine models. Calls on any other model are left out, and the scripts say how many.
 - **analyze_usage.py** prints the baseline report and, with `--split`, the before and after comparison.
 - **simulate.py** runs the what-if comparison and the sensitivity check.
 - **audit_startup.py** sizes each part of a session's first prompt.
@@ -239,6 +259,7 @@ GitHub runs the same check, plus both reports on **sample/**, on Ubuntu 24.04 an
 <summary>Next</summary>
 
 - The cap test on a task that runs to 500k tokens or more, and on Opus 5.5, to find where the cap starts to pay.
+- Count every compaction in `analyze_usage.py`. Its 70% rule misses most of them now that the cap keeps prompts short (STUDY.md, section 11).
 - More startup trims (connectors, the skills list budget, other unused tools), each measured like the first two.
 - More measured `/delegate` runs, on bulk reading jobs where it should pay.
 - The code map on a larger repo, where grep is not enough.

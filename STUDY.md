@@ -2,7 +2,7 @@
 
 This is the full write-up behind the [README](README.md). Each section gives the numbers, how they were produced, and their limits.
 
-Data: one month of my own Claude Code logs, Oct 19 to Nov 19, 2026, 39,275 API calls, 90 sessions. Sections 8 and 9 are separate: controlled tests of 18 scripted runs. Section 10 is a follow-up on the ten days after the month.
+Data: one month of my own Claude Code logs, Oct 19 to Nov 19, 2026, 39,275 API calls, 90 sessions. Sections 8 and 9 are separate: controlled tests of 18 scripted runs. Section 10 is a follow-up on the ten days after the month, and section 11 on the four weeks after that.
 
 Three kinds of number appear, and each one is labelled:
 
@@ -22,6 +22,7 @@ Contents:
 8. [Controlled test: project file, code map, handoff](#8-controlled-test-project-file-code-map-handoff)
 9. [Controlled test: the 200k cap](#9-controlled-test-the-200k-cap)
 10. [Follow-up: ten more days with the cap](#10-follow-up-ten-more-days-with-the-cap)
+11. [Follow-up: four more weeks, with many more subagents](#11-follow-up-four-more-weeks-with-many-more-subagents)
 
 ## 1. Baseline
 
@@ -126,36 +127,36 @@ python analyze_usage.py --split 2026-11-16
 
 A cheaper call is no saving if the same request now takes more calls. So the same command also groups the calls by the prompt I typed: every call, main conversation or subagent, belongs to the last prompt typed before it in its session.
 
-*Corrected on 2026-12-24. The first version of this table also counted messages that Claude Code writes itself as typed prompts. The [changelog](CHANGELOG.md) has the old and new values.*
+*Corrected on 2026-12-24 and 2026-12-28. The first version of this table also counted messages that Claude Code writes itself as typed prompts. The second one missed prompts I typed while Claude was still working and prompts that start with pasted text. The [changelog](CHANGELOG.md) has the old and new values.*
 
 | Model | Period | Typed prompts | Median US$ per prompt | Mean US$ per prompt | Calls per prompt |
 |---|---|---|---|---|---|
-| Opus 5.5 | before | 774 | 1.17 | 4.92 | 36.2 |
-| Opus 5.5 | from Nov 16 | 135 | 0.36 | 1.18 | 16.7 |
+| Opus 5.5 | before | 847 | 1.08 | 4.70 | 34.5 |
+| Opus 5.5 | from Nov 16 | 138 | 0.30 | 1.15 | 16.4 |
 | Fable 5.2 | before | 43 | 1.80 | 6.44 | 41.0 |
-| Fable 5.2 | from Nov 16 | 35 | 0.78 | 2.32 | 15.1 |
+| Fable 5.2 | from Nov 16 | 35 | 0.78 | 2.32 | 14.9 |
 
 Prompt and call counts are measured. Dollars are computed. Sonnet 5.5 had fewer than 20 typed prompts in a period and is left out.
 
 What counts as a typed prompt:
 
 - Not counted: the summary Claude Code writes after a compaction ("This session is being continued from a previous conversation"), the marker it adds when I interrupt it, and slash commands, which the logs store in another form. Their calls go to the last typed prompt before them.
-- Not counted, though I typed them: messages I sent while Claude was still working, which the logs also store in another form. I found 54 before Nov 16 and 1 after. With them, Opus 5.5 goes from 35.3 to 16.6 calls per prompt instead of 36.2 to 16.7, so the conclusions hold (a one-off check, not printed by the script).
-- Counted, though I did not type them: 7 opening messages, out of 1,023 prompts, that one session wrote to start another.
-- Calls with no typed prompt before them in their session are left out: 16% of spend before Nov 16 and 20% after (computed). Most of that is in sessions that open with an automatic summary of an earlier one.
+- Counted since 2026-12-28: messages I sent while Claude was still working, which the logs store in another form, and prompts that start with pasted text. Data extracted before that date has to be extracted again to include the first kind. Text typed right after a compaction summary, in the same message, is still missed.
+- Counted, though I did not type them: 7 opening messages, out of 1,104 prompts, that one session wrote to start another.
+- Calls with no typed prompt before them in their session are left out: 12% of spend before Nov 16 and 20% after (computed). Most of that is in sessions that open with an automatic summary of an earlier one.
 
-Cost per prompt fell more than cost per call. On Opus 5.5 the calls per prompt fell 54% and the cost of each of those calls fell 48% (computed), so about half of the drop is smaller requests, not cheaper calls. This table does not show the cap adding calls, and it does not show the cap saving money per task either. Only a controlled test, the same task with the cap on and off, can separate the two.
+Cost per prompt fell more than cost per call. On Opus 5.5 the calls per prompt fell 53% and the cost of each of those calls fell 48% (computed), so about half of the drop is smaller requests, not cheaper calls. This table does not show the cap adding calls, and it does not show the cap saving money per task either. Only a controlled test, the same task with the cap on and off, can separate the two.
 
 Limits of this comparison:
 
-- It is not a controlled test. The work before and after is not the same work, and the second period is only four days. Section 10 adds ten more.
+- It is not a controlled test. The work before and after is not the same work, and the second period is only four days. Sections 10 and 11 add ten days and four weeks more.
 - I did not record the day I changed the setting. Nov 16 is the first day in the logs where almost no spend sits above 200k. That the setting caused the drop is my inference from the prompt sizes.
 
 ### Checking the simulator against real compactions
 
 The same command lists the real compactions in the second period, which lets me check the simulator's assumptions:
 
-| | Simulator | Logs from Nov 16 (67 compactions) |
+| | Simulator | Logs from Nov 16 (67 compactions, an undercount: see the limits in section 11) |
 |---|---|---|
 | Prompt after a checkpoint | 104,801 tokens (85k measured start + 20k assumed) | 106,375 tokens, median, measured |
 | Cache re-written after a checkpoint | 56,051 tokens (36k measured + 20k assumed) | 49,009 tokens, median, measured |
@@ -171,7 +172,7 @@ For each main conversation it tracks a simulated prompt size. The simulated prom
 | Input | Kind | Value |
 |---|---|---|
 | Token counts per call | measured | from the `usage` field in the logs |
-| Prices | published | **prices.py**, read from [Anthropic's pricing page](https://platform.claude.com/docs/en/about-claude/pricing#model-pricing) on 2026-11-19 |
+| Prices | published | **prices.py**, read from [Anthropic's pricing page](https://platform.claude.com/docs/en/about-claude/pricing#model-pricing) on 2026-11-19, unchanged on 2026-12-28 |
 | Size of a fresh session | measured | median first prompt of your sessions (85k for me) |
 | Cache re-write of a fresh session | measured | median non-cached part of a first prompt (36k for me) |
 | Summary written at a checkpoint | assumed | 4,000 output tokens |
@@ -490,18 +491,20 @@ python experiment.py --runs 3 --arms EF
 
 Section 3 had four days with the cap on. I extracted my logs again at the end of November and compared the days up to Nov 19 with the days from Nov 20. The scripted runs of sections 8 and 9, with their pilots, are left out: 1,860 calls that were not my own work.
 
+*Corrected on 2026-12-28: the prompt counts had missed 108 prompts. The [changelog](CHANGELOG.md) has the old and new values.*
+
 | | Oct 19 to Nov 19 | From Nov 20 | Change | Kind |
 |---|---|---|---|---|
 | Days (UTC) | 32 | 10 | | |
 | API calls | 40,084 | 25,218 | | measured |
 | Cost | US$5,282 | US$1,670 | | computed |
 | Cost per day | US$165 | US$167 | +1% | computed |
-| Typed prompts | 1,087 | 681 | | measured |
-| Typed prompts per day | 34 | 68 | 2.0 times | computed |
-| All spend divided by typed prompts | US$4.86 | US$2.45 | -50% | computed |
-| Spend a prompt set off, mean | US$4.10 | US$2.38 | -42% | computed |
-| Spend a prompt set off, median | US$0.89 | US$0.61 | -32% | computed |
-| Calls per typed prompt | 31.0 | 36.2 | +17% | measured |
+| Typed prompts | 1,171 | 705 | | measured |
+| Typed prompts per day | 37 | 70 | 1.9 times | computed |
+| All spend divided by typed prompts | US$4.51 | US$2.37 | -47% | computed |
+| Spend a prompt set off, mean | US$3.96 | US$2.33 | -41% | computed |
+| Spend a prompt set off, median | US$0.85 | US$0.57 | -33% | computed |
+| Calls per typed prompt | 29.8 | 35.3 | +19% | measured |
 | Spend on main-conversation prompts over 200k tokens | 75% | 0% (1 call) | | computed |
 
 The data ends 25 minutes into Nov 30 (UTC), so I count ten days. The first period is slightly larger than the month in section 1 because that extract stopped at 18:42 UTC on Nov 19. The cap was already on for the last four days of the first period. "All spend" is higher than the mean because it includes calls with no typed prompt before them in their session.
@@ -517,16 +520,15 @@ Cost per main-conversation call (computed):
 What the data supports:
 
 - **The cap held.** One main-conversation call out of 12,257 had a prompt over 200k tokens (measured).
-- **Cost per prompt fell by 28% to 50%.** I spent about the same per day and typed about twice as many prompts. The size of the drop depends on the measure: 50% on all spend, 42% on the mean, 32% on the median, 28% on the mean without the costliest session of each period.
-- **The requests did not get smaller this time.** Calls per prompt went up, so the drop comes from cheaper calls. Of the three models, only Opus 5.5 got cheaper per main-conversation call. By typed prompt, Opus 5.5 fell 51% on the median, while Fable 5.2 rose 47% on the median and fell 10% on the mean (computed).
+- **Cost per prompt fell by 33% to 47%.** I spent about the same per day and typed about twice as many prompts. The size of the drop depends on the measure: 47% on all spend, 41% on the mean, 33% on the median, 33% on the mean without the costliest session of each period.
+- **The requests did not get smaller this time.** Calls per prompt went up, so the drop comes from cheaper calls. Of the three models, only Opus 5.5 got cheaper per main-conversation call. By typed prompt, Opus 5.5 fell 49% on the median, while Fable 5.2 rose 49% on the median and fell 9% on the mean (computed).
 - **Sonnet 5.5 cost more per call, not less.** Most of the rise is cache writes, US$0.022 to US$0.035 a call (computed). Its median prompt was already 119k tokens before (measured), so the cap had little to cut.
 
 Limits:
 
 - It is not a controlled test. The projects, the mix of models and the use of subagents (7% of spend before, 33% after) all changed, so the drop cannot be credited to the cap alone.
-- One session was half the spend of the first period. Without the costliest session of each period, the mean falls 28% (US$2.59 to US$1.85), not 42% (computed in a one-off check, not printed by the script).
-- The prompt counts follow the rules in section 3, so messages I sent while Claude was still working are missing: 56 before Nov 20 and 7 after. With them, all spend per typed prompt falls 47% (US$4.62 to US$2.43), not 50% (computed in a one-off check).
-- Ten days, one person, and uneven days: from 2 to 143 typed prompts a day (measured).
+- One session was half the spend of the first period. Without the costliest session of each period, the mean falls 33% (US$2.71 to US$1.81), not 41% (computed in a one-off check, not printed by the script).
+- Ten days, one person, and uneven days: from 2 to 145 typed prompts a day (measured).
 
 The commands I ran, on an extract kept in its own folder. Leave out `--data` to use your own **data/** folder:
 
@@ -536,9 +538,83 @@ python simulate.py --data data/run_2026-11-29 --until 2026-11-20    # last lines
 python simulate.py --data data/run_2026-11-29 --since 2026-11-20    # the same, after
 ```
 
+## 11. Follow-up: four more weeks, with many more subagents
+
+I extracted my logs a third time on 2026-12-28. The setting was still on. My way of working had changed: far more of the work ran in subagents, and from the middle of December I also used Opus 5.6 and Sonnet 5.6. The same 1,860 scripted calls are left out, and so is Dec 28, a part day.
+
+![Cost per week at list prices from Oct 19 to Dec 27: US$1,516 in the first week, US$522 in the last. Subagents go from none to about half](figures/spend_per_week.svg)
+
+| | Oct 19 to Nov 19 | Nov 20 to 29 | Nov 30 to Dec 27 | Kind |
+|---|---|---|---|---|
+| Days (UTC) | 32 | 10 | 28 | |
+| API calls | 40,084 | 25,191 | 34,073 | measured |
+| Cost | US$5,282 | US$1,666 | US$2,744 | computed |
+| Cost per day | US$165 | US$167 | US$98 | computed |
+| Typed prompts | 1,171 | 700 | 1,012 | measured |
+| Typed prompts per day | 37 | 70 | 36 | computed |
+| All spend divided by typed prompts | US$4.51 | US$2.38 | US$2.71 | computed |
+| Spend a prompt set off, mean | US$3.96 | US$2.32 | US$2.65 | computed |
+| Spend a prompt set off, median | US$0.85 | US$0.57 | US$0.78 | computed |
+| Calls per typed prompt | 29.8 | 35.3 | 32.8 | measured |
+| Main-conversation calls with a prompt over 200k tokens | 25,070 of 36,245 | 1 of 12,230 | 0 of 13,966 | measured |
+| Subagents, share of spend | 7% | 33% | 45% | computed |
+| Cache writes, share of spend | 29% | 47% | 55% | computed |
+| Cache reads, share of spend | 55% | 31% | 24% | computed |
+
+The middle column stops at the end of Nov 29, so it is 27 calls smaller than the one in section 10.
+
+Where the last four weeks went, by model (computed):
+
+| Model | Main chats, US$ | US$ per main call | Subagents, US$ | US$ per subagent call |
+|---|---|---|---|---|
+| Opus 5.5 | 785 | 0.089 | 359 | 0.059 |
+| Fable 5.2 | 378 | 0.208 | 403 | 0.176 |
+| Opus 5.6 | 263 | 0.164 | 113 | 0.135 |
+| Sonnet 5.5 | 77 | 0.057 | 217 | 0.028 |
+| Sonnet 5.6 | 4 | 0.047 | 132 | 0.046 |
+| Sonnet 5 | 11 | 0.044 | none | |
+| Haiku 5.5 | none | | 3 | 0.012 |
+
+What the data supports:
+
+- **The cap still holds.** No main-conversation prompt went over 200k tokens in four weeks (measured).
+- **I spend less per day, not less per request than in November.** Cost per day is 41% below the first period. Cost per typed prompt is 40% below it on all spend, 33% on the mean and 8% on the median, but 14% above Nov 20 to 29 on both all spend and the mean.
+- **Fewer, larger requests by the end.** In the last week I typed 65 prompts, each setting off 70 calls and US$8.02 of all spend. The week before it was 294 prompts, 21 calls and US$2.01.
+- **The main cost is now writing the cache, not re-reading it.** With the cap on, re-reading fell from 55% to 24% of spend and writing rose from 29% to 55%.
+- **Opus 5.6 cost more per main call than Opus 5.5 at the same list price** (US$0.164 against US$0.089). Most of the gap is cache writes: 12.7 writes of over 50,000 tokens per 100 calls against 5.2 (measured). It was used on larger requests, so this is not a comparison of the two models.
+- **The model a subagent runs on is now a real lever.** The simulator puts every subagent on Sonnet 5.5 at 19% less for the period (US$2,744 to US$2,218, estimated, assumes the same tokens). A lower cap is not: 150k would cost 8% more (estimated).
+
+### What makes the cache get written again
+
+A check on the main chats of the last four weeks:
+
+| Cause | Times | US$ | Share of all spend |
+|---|---|---|---|
+| Compaction: the first call after it | 565 (measured) | 380 | 14% (computed) |
+| Coming back to a chat after more than an hour | 319 (measured) | 313 | 11% (computed) |
+| Changing the model in the middle of a chat | 17 (measured) | 17 | under 1% (computed) |
+
+- **Compactions are frequent because a chat starts large.** The median prompt was 166k tokens before a compaction and 121k after it, so there are only about 45k tokens of room before the next one. That is about one compaction for every 24 main calls. A new chat's first prompt was about 80k tokens (median, measured), before any work. Section 5 shows what is in it.
+- **The main chat's cache lasts one hour.** Every main-chat cache write in these logs is the one-hour kind (measured). After a longer break the whole prompt is written again, a median of 107k tokens each time. A new chat is not free either, because it has to load its own 80k.
+
+Compactions were matched to the marker Claude Code writes in its log. The second and third rows count single cache writes of over 50,000 tokens, without the 9 that were also a compaction. The two parts of the check were one-off scripts and are not printed by the reports.
+
+Limits:
+
+- It is not a controlled test. The projects, the models and the amount of work all changed, so I cannot say how much of the lower cost per day comes from any one habit.
+- **`analyze_usage.py` counts too few compactions.** It only counts one when the prompt drops below 70% of its size before. That worked when prompts reached 400k tokens. With the cap, many compactions leave more than 70%, and it finds 181 of the 565. The 67 in section 3 come from the same rule, so that is an undercount too.
+- One person, and uneven days: from none to 103 typed prompts a day (measured).
+
+The commands I ran. The first one also counts the calls of Dec 28, so its totals are slightly higher than the table:
+
+```
+python analyze_usage.py --data data/run_2026-12-28 --split 2026-11-30
+python simulate.py --data data/run_2026-12-28 --since 2026-11-30 --until 2026-12-28
+```
+
 ## Sources
 
-Anthropic's published docs, checked on 2026-11-20, and one outside tool. Everything else in this study comes from my own logs and runs.
+Anthropic's published docs, checked on 2026-11-20 (the prices again on 2026-12-28), and one outside tool. Everything else in this study comes from my own logs and runs.
 
 - [ccusage](https://github.com/ccusage/ccusage) 20.0.51: an independent count of the same logs (section 1).
 - [Pricing](https://platform.claude.com/docs/en/about-claude/pricing): list prices, long context pricing for Haiku 5.5, fast mode pricing.
